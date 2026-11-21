@@ -8,6 +8,7 @@ import { AppConfigService } from './config/app-config.service';
 import { DbModule } from './db/db.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { HealthModule } from './modules/health/health.module';
+import { StoresModule } from './modules/stores/stores.module';
 
 @Module({
   imports: [
@@ -27,6 +28,7 @@ import { HealthModule } from './modules/health/health.module';
     DbModule,
     HealthModule,
     AuthModule,
+    StoresModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },
