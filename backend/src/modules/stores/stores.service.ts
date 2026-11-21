@@ -1,6 +1,7 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
 import { and, desc, eq, inArray } from 'drizzle-orm';
+import { isUniqueViolation } from '../../common/db-errors';
 import { Database, DRIZZLE } from '../../db/db.module';
 import {
   conversations,
@@ -50,17 +51,6 @@ export function slugify(name: string): string {
     .replace(/-+$/, '');
   // Names with no latin letters (e.g. Bangla) fall back to a generic base.
   return slug || 'store';
-}
-
-const PG_UNIQUE_VIOLATION = '23505';
-
-function isUniqueViolation(err: unknown): boolean {
-  const code = (e: unknown) => (e as { code?: string } | undefined)?.code;
-  return (
-    code(err) === PG_UNIQUE_VIOLATION ||
-    code((err as { cause?: unknown } | undefined)?.cause) ===
-      PG_UNIQUE_VIOLATION
-  );
 }
 
 @Injectable()
