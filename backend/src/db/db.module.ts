@@ -1,8 +1,13 @@
 import { Global, Inject, Module, OnApplicationShutdown } from '@nestjs/common';
+import { drizzle, NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import { AppConfigService } from '../config/app-config.service';
+import * as schema from './schema';
 
 export const DB_POOL = Symbol('DB_POOL');
+export const DRIZZLE = Symbol('DRIZZLE');
+
+export type Database = NodePgDatabase<typeof schema>;
 
 @Global()
 @Module({
@@ -20,8 +25,13 @@ export const DB_POOL = Symbol('DB_POOL');
         return pool;
       },
     },
+    {
+      provide: DRIZZLE,
+      inject: [DB_POOL],
+      useFactory: (pool: Pool): Database => drizzle(pool, { schema }),
+    },
   ],
-  exports: [DB_POOL],
+  exports: [DB_POOL, DRIZZLE],
 })
 export class DbModule implements OnApplicationShutdown {
   constructor(@Inject(DB_POOL) private readonly pool: Pool) {}
