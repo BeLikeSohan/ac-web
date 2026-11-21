@@ -4,6 +4,7 @@ describe('validateEnv', () => {
   const valid = {
     DATABASE_URL: 'postgresql://u:p@localhost:5432/astro',
     TEST_DATABASE_URL: 'postgresql://u:p@localhost:5432/astro_test',
+    JWT_SECRET: 'test-secret-at-least-16-chars',
   };
 
   it('applies defaults and coerces PORT', () => {
@@ -15,7 +16,13 @@ describe('validateEnv', () => {
 
   it('fails fast naming every missing variable', () => {
     expect(() => validateEnv({})).toThrow(
-      /DATABASE_URL[\s\S]*TEST_DATABASE_URL/,
+      /DATABASE_URL[\s\S]*TEST_DATABASE_URL[\s\S]*JWT_SECRET/,
+    );
+  });
+
+  it('rejects a too-short JWT_SECRET', () => {
+    expect(() => validateEnv({ ...valid, JWT_SECRET: 'short' })).toThrow(
+      /JWT_SECRET/,
     );
   });
 

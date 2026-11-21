@@ -7,8 +7,13 @@ import {
   Logger,
 } from '@nestjs/common';
 import type { Response } from 'express';
+import { ZodValidationException } from 'nestjs-zod';
+import { ZodError } from 'zod';
 
-/** Turns every error (including 404s) into { error: { code, message } }. */
+/**
+ * Turns every error (including 404s) into { error: { code, message } }.
+ * Validation failures (400) also carry `details`: the zod issues.
+ */
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
   private readonly logger = new Logger(AllExceptionsFilter.name);
@@ -18,8 +23,14 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
     let status = HttpStatus.INTERNAL_SERVER_ERROR;
     let message: string = 'Internal server error';
+    let details: unknown;
 
-    if (exception instanceof HttpException) {
+    if (exception instanceof ZodValidationException) {
+      status = exception.getStatus();
+      message = 'Validation failed';
+      const zodError = exception.getZodError();
+      details = zodError instanceof ZodError ? zodError.issues : undefined;
+    } else if (exception instanceof HttpException) {
       status = exception.getStatus();
       message = extractMessage(exception);
     } else {
@@ -28,7 +39,9 @@ export class AllExceptionsFilter implements ExceptionFilter {
       );
     }
 
-    res.status(status).json({ error: { code: codeFor(status), message } });
+    res
+      .status(status)
+      .json({ error: { code: codeFor(status), message, details } });
   }
 }
 

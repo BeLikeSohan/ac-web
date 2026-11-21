@@ -23,6 +23,10 @@ export class AppConfigService {
     return this.config.get('TEST_DATABASE_URL', { infer: true });
   }
 
+  get jwtSecret(): string {
+    return this.config.get('JWT_SECRET', { infer: true });
+  }
+
   get isProduction(): boolean {
     return this.nodeEnv === 'production';
   }
