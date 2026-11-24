@@ -27,7 +27,8 @@
     "embeddings:backfill": "ts-node src/scripts/embeddings-backfill.ts",
     "ai:smoke": "ts-node src/scripts/ai-smoke.ts",
     "search:try": "ts-node src/scripts/search-try.ts",
-    "search:eval": "ts-node src/scripts/search-eval.ts"
+    "search:eval": "ts-node src/scripts/search-eval.ts",
+    "chat:try": "ts-node src/scripts/chat-try.ts"
   },
   "dependencies": {
     "@google/genai": "^3.6.1",

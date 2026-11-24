@@ -9,6 +9,7 @@ import { CoreModule } from './core/core.module';
 import { DbModule } from './db/db.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { HealthModule } from './modules/health/health.module';
+import { PlaygroundModule } from './modules/playground/playground.module';
 import { ProductsModule } from './modules/products/products.module';
 import { SearchModule } from './modules/search/search.module';
 import { StoresModule } from './modules/stores/stores.module';
@@ -35,6 +36,7 @@ import { StoresModule } from './modules/stores/stores.module';
     ProductsModule,
     CoreModule,
     SearchModule,
+    PlaygroundModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },

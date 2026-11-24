@@ -1,5 +1,16 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, desc, eq, gt, ilike, isNotNull, or, SQL, sql } from 'drizzle-orm';
+import {
+  and,
+  desc,
+  eq,
+  gt,
+  ilike,
+  inArray,
+  isNotNull,
+  or,
+  SQL,
+  sql,
+} from 'drizzle-orm';
 import { GeminiService } from '../ai/gemini.service';
 import { AppConfigService } from '../config/app-config.service';
 import { Database, DRIZZLE } from '../db/db.module';
@@ -154,6 +165,32 @@ export class RetrievalService {
         Number(skuHits.has(b.id)) - Number(skuHits.has(a.id)) ||
         b.similarity - a.similarity,
     );
+  }
+
+  /**
+   * Active products of one store by id, in the order of `ids` (used to carry context
+   * across turns). similarity is 0 because nothing was searched.
+   */
+  async getProductsByIds(
+    storeId: string,
+    ids: string[],
+  ): Promise<SearchResult[]> {
+    if (ids.length === 0) return [];
+    const rows = await this.db
+      .select(columns)
+      .from(products)
+      .where(
+        and(
+          eq(products.storeId, storeId),
+          eq(products.isActive, true),
+          inArray(products.id, ids),
+        ),
+      );
+    const byId = new Map(rows.map((r) => [r.id, r]));
+    return ids.flatMap((id) => {
+      const row = byId.get(id);
+      return row ? [toResult({ ...row, similarity: 0 }, 0, 'vector')] : [];
+    });
   }
 
   private async keywordMatches(

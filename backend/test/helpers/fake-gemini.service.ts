@@ -3,6 +3,7 @@ import { NotImplementedException } from '@nestjs/common';
 import type {
   EmbeddingTaskType,
   GenerateJsonInput,
+  GenerateTextInput,
 } from '../../src/ai/gemini.service';
 
 export const FAKE_DIMS = 768;
@@ -28,6 +29,9 @@ export class FakeGeminiService {
   /** When set, embedTexts rejects with it (simulates an outage). */
   embedError: Error | null = null;
   readonly embedCalls: { texts: string[]; taskType: EmbeddingTaskType }[] = [];
+  /** When set, generateText rejects with it (simulates an outage). */
+  textError: Error | null = null;
+  readonly textCalls: GenerateTextInput[] = [];
   textReply = 'fake reply';
   jsonReply: unknown = {};
 
@@ -40,7 +44,9 @@ export class FakeGeminiService {
     return Promise.resolve(texts.map((t) => fakeEmbedding(t)));
   }
 
-  generateText(): Promise<string> {
+  generateText(input: GenerateTextInput): Promise<string> {
+    this.textCalls.push(input);
+    if (this.textError) return Promise.reject(this.textError);
     return Promise.resolve(this.textReply);
   }
 
@@ -54,6 +60,8 @@ export class FakeGeminiService {
 
   reset(): void {
     this.embedError = null;
+    this.textError = null;
     this.embedCalls.length = 0;
+    this.textCalls.length = 0;
   }
 }
