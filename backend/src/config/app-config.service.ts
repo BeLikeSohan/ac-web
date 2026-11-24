@@ -48,6 +48,10 @@ export class AppConfigService {
     return this.config.get('GEMINI_EMBEDDING_DIMENSIONS', { infer: true });
   }
 
+  get searchMinSimilarity(): number {
+    return this.config.get('SEARCH_MIN_SIMILARITY', { infer: true });
+  }
+
   get isProduction(): boolean {
     return this.nodeEnv === 'production';
   }

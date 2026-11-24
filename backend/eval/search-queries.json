@@ -1,0 +1,26 @@
+[
+  { "query": "black cotton panjabi for eid", "lang": "en", "expected": ["PNJ-001", "PNJ-002"], "note": "no black panjabi in the catalog; nearest are the cotton ones" },
+  { "query": "white panjabi", "lang": "en", "expected": ["PNJ-001"] },
+  { "query": "jamdani saree sky blue", "lang": "en", "expected": ["SAR-001"] },
+  { "query": "silk saree for wedding reception", "lang": "en", "expected": ["SAR-003"] },
+  { "query": "three piece lawn set for eid", "lang": "en", "expected": ["TPC-001"] },
+  { "query": "black jeans size 32", "lang": "en", "expected": ["JNS-002"] },
+  { "query": "women's leather handbag", "lang": "en", "expected": ["BAG-002"] },
+  { "query": "rose gold watch as a gift", "lang": "en", "expected": ["WCH-002"] },
+
+  { "query": "লাল শাড়ি আছে?", "lang": "bn", "expected": ["SAR-002"], "note": "red saree: Tangail red & black" },
+  { "query": "পুরুষদের স্যান্ডেল", "lang": "bn", "expected": ["SND-001"] },
+
+  { "query": "ei shirt ta ki L size e ase?", "lang": "banglish", "expected": ["TSH-001", "TSH-002", "TSH-003"], "note": "any t-shirt that comes in L" },
+  { "query": "meyeder jonno hijab dekhan", "lang": "banglish", "expected": ["HJB-001", "HJB-002"] },
+  { "query": "meyeder ghori ase? gift dibo", "lang": "banglish", "expected": ["WCH-002"] },
+  { "query": "jute er bag koto dam", "lang": "banglish", "expected": ["BAG-001"] },
+
+  { "query": "pnjabi maroon embrodiery", "lang": "misspelled", "expected": ["PNJ-002"] },
+  { "query": "hijaab chifon", "lang": "misspelled", "expected": ["HJB-001"] },
+  { "query": "sandel for men kolapuri", "lang": "misspelled", "expected": ["SND-001"] },
+
+  { "query": "wireless bluetooth headphones", "lang": "en", "expected": [], "note": "not sold" },
+  { "query": "ফ্রিজ কিনতে চাই", "lang": "bn", "expected": [], "note": "not sold (refrigerator)" },
+  { "query": "sofa cum bed er dam koto", "lang": "banglish", "expected": [], "note": "not sold" }
+]

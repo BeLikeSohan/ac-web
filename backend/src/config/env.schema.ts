@@ -14,6 +14,8 @@ export const envSchema = z.object({
   GEMINI_CHAT_MODEL: z.string().min(1).default('gemini-3.1-flash-lite'),
   GEMINI_EMBEDDING_MODEL: z.string().min(1).default('gemini-embedding-001'),
   GEMINI_EMBEDDING_DIMENSIONS: z.coerce.number().int().min(1).default(768),
+  // Cosine similarity (0..1) below which a vector match is dropped. Tune with `npm run search:eval`.
+  SEARCH_MIN_SIMILARITY: z.coerce.number().min(0).max(1).default(0.55),
 });
 
 export type Env = z.infer<typeof envSchema>;

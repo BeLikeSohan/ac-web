@@ -31,4 +31,15 @@ describe('validateEnv', () => {
       /NODE_ENV/,
     );
   });
+
+  it('defaults SEARCH_MIN_SIMILARITY to 0.55 and rejects values outside 0..1', () => {
+    expect(validateEnv(valid).SEARCH_MIN_SIMILARITY).toBe(0.55);
+    expect(
+      validateEnv({ ...valid, SEARCH_MIN_SIMILARITY: '0.4' })
+        .SEARCH_MIN_SIMILARITY,
+    ).toBe(0.4);
+    expect(() =>
+      validateEnv({ ...valid, SEARCH_MIN_SIMILARITY: '1.5' }),
+    ).toThrow(/SEARCH_MIN_SIMILARITY/);
+  });
 });
