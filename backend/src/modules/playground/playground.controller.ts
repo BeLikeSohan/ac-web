@@ -32,7 +32,8 @@ export class PlaygroundController {
       text,
       receivedAt: new Date(),
     });
-    return { reply: reply.text, debug: reply.debug ?? null };
+    const draft = await this.chat.getDraft(store.id, 'playground', sessionId);
+    return { reply: reply.text, debug: reply.debug ?? null, draft };
   }
 
   @Get(':sessionId/history')

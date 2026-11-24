@@ -199,6 +199,7 @@ export const messages = pgTable(
       t.conversationId,
       t.createdAt,
     ),
+    index('messages_store_created_idx').on(t.storeId, t.createdAt),
   ],
 );
 

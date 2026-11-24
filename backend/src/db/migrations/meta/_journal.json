@@ -15,6 +15,13 @@
       "when": 1795537687469,
       "tag": "0001_order_item_variant",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795540475677,
+      "tag": "0002_messages_store_created_idx",
+      "breakpoints": true
     }
   ]
 }

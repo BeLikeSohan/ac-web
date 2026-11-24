@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { and, asc, desc, eq, gte, ilike, lt, SQL, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, ilike, inArray, lt, SQL, sql } from 'drizzle-orm';
 import { Database, DRIZZLE } from '../../db/db.module';
 import {
   customers,
@@ -73,6 +73,7 @@ export interface OrderView {
 }
 
 export interface OrderDetailView extends OrderView {
+  conversation_id: string | null;
   items: OrderItemView[];
   customer: {
     id: string;
@@ -272,7 +273,28 @@ export class OrdersService {
         .from(orders)
         .where(where),
     ]);
-    return { items: rows.map(toOrderView), total, page, pageSize };
+    // Items for the page's orders in one query (order ids are already store-scoped).
+    const itemRows = rows.length
+      ? await this.db
+          .select()
+          .from(orderItems)
+          .where(
+            inArray(
+              orderItems.orderId,
+              rows.map((o) => o.id),
+            ),
+          )
+          .orderBy(asc(orderItems.createdAt))
+      : [];
+    return {
+      items: rows.map((o) => ({
+        ...toOrderView(o),
+        items: itemRows.filter((i) => i.orderId === o.id).map(toItemView),
+      })),
+      total,
+      page,
+      pageSize,
+    };
   }
 
   async get(storeId: string, orderId: string): Promise<OrderDetailView> {
@@ -294,6 +316,7 @@ export class OrdersService {
       );
     return {
       ...toOrderView(order),
+      conversation_id: order.conversationId,
       items: items.map(toItemView),
       customer: customer
         ? {

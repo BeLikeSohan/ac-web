@@ -13,6 +13,7 @@ import {
   draftProductId,
   FlowState,
   OrderFlowService,
+  readDraft,
 } from './order-flow.service';
 import { RetrievalService } from './retrieval.service';
 import type { Channel, IncomingMessage, OutgoingReply } from './types';
@@ -207,6 +208,38 @@ export class ChatService {
       .orderBy(desc(messages.createdAt), desc(messages.id))
       .limit(limit);
     return rows.reverse();
+  }
+
+  /** The latest conversation's state and order draft (with product name), for the playground. */
+  async getDraft(storeId: string, channel: Channel, channelUserId: string) {
+    const [customer] = await this.db
+      .select({ id: customers.id })
+      .from(customers)
+      .where(
+        and(
+          eq(customers.storeId, storeId),
+          eq(customers.channel, channel),
+          eq(customers.channelUserId, channelUserId),
+        ),
+      );
+    if (!customer) return null;
+    const [conversation] = await this.latestConversation(storeId, customer.id);
+    if (!conversation) return null;
+    const draft = readDraft(conversation.stateData);
+    if (Object.keys(draft).length === 0) return null;
+    const [product] = draft.productId
+      ? await this.retrieval.getProductsByIds(storeId, [draft.productId])
+      : [];
+    return {
+      state: conversation.state,
+      product_name: product?.name ?? null,
+      quantity: draft.quantity ?? null,
+      size: draft.size ?? null,
+      color: draft.color ?? null,
+      customer_name: draft.customerName ?? null,
+      phone: draft.phone ?? null,
+      address: draft.address ?? null,
+    };
   }
 
   private latestConversation(storeId: string, customerId: string) {
