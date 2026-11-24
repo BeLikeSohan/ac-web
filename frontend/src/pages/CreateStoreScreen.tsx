@@ -38,7 +38,7 @@ export function CreateStoreScreen() {
           {isSubmitting ? 'Creating…' : 'Create store'}
         </button>
       </form>
-      <button onClick={logout} className="btn-ghost mt-3 w-full">
+      <button onClick={logout} className="btn-ghost mt-2 w-full">
         Log out
       </button>
     </AuthShell>

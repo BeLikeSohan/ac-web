@@ -6,6 +6,7 @@ import '@fontsource/hind-siliguri/bengali-400.css';
 import '@fontsource/hind-siliguri/bengali-500.css';
 import '@fontsource/hind-siliguri/bengali-600.css';
 import '@fontsource/hind-siliguri/bengali-700.css';
+import '@fontsource-variable/inter';
 import './index.css';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -15,6 +16,9 @@ import { BrowserRouter } from 'react-router-dom';
 import { App } from './App';
 import { AuthProvider } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
+import { initTheme } from './lib/theme';
+
+initTheme();
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },

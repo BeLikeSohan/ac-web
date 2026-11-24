@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
+import { PageHeader } from '../components/Brand';
 import { Field } from '../components/Field';
 import { TelegramCard } from '../components/TelegramCard';
 import { useStore } from '../context/StoreContext';
@@ -17,8 +18,8 @@ export function SettingsPage() {
   if (!store) return null;
   // Keyed so the forms reset when the merchant switches store.
   return (
-    <div key={store.id} className="max-w-2xl space-y-6">
-      <h1 className="text-2xl font-bold">Settings</h1>
+    <div key={store.id} className="max-w-3xl space-y-6">
+      <PageHeader title="Settings" description="Your store details, bot personality and connected channels." />
       <StoreDetailsForm store={store} />
       <TelegramSection store={store} />
     </div>
@@ -57,21 +58,31 @@ function StoreDetailsForm({ store }: { store: Store }) {
   });
 
   return (
-    <form onSubmit={handleSubmit((v) => save.mutate(v))} noValidate className="card space-y-4">
-      <h2 className="text-lg font-bold">Store details</h2>
-      <Field label="Store name" registration={register('name')} error={errors.name?.message} />
-      <Field label="Currency" maxLength={3} placeholder="BDT" registration={register('currency')} error={errors.currency?.message} />
+    <form onSubmit={handleSubmit((v) => save.mutate(v))} noValidate className="card !p-0">
+      <div className="border-b border-slate-200 px-6 py-4">
+        <h2 className="card-title">Store details</h2>
+        <p className="card-subtitle">How your shop appears and how the bot talks to customers.</p>
+      </div>
+      <div className="space-y-5 p-6">
+      <div className="grid gap-5 sm:grid-cols-[1fr_10rem]">
+        <Field label="Store name" registration={register('name')} error={errors.name?.message} />
+        <Field label="Currency" maxLength={3} placeholder="BDT" className="uppercase" registration={register('currency')} error={errors.currency?.message} />
+      </div>
       <div>
         <label htmlFor="bot_persona" className="label">
           Bot persona
         </label>
-        <textarea id="bot_persona" rows={5} className="input py-2" placeholder={PERSONA_EXAMPLE} {...register('bot_persona')} />
-        <p className="mt-1 text-sm text-slate-500">Tell the bot how to sound. It can only mention products and prices from your catalog.</p>
+        <textarea id="bot_persona" rows={5} className="input resize-y py-2.5 leading-relaxed" placeholder={PERSONA_EXAMPLE} {...register('bot_persona')} />
+        <p className="helper">Tell the bot how to sound. It can only mention products and prices from your catalog.</p>
         {errors.bot_persona && <p className="field-error">{errors.bot_persona.message}</p>}
       </div>
-      <button type="submit" className="btn-primary" disabled={save.isPending || !isDirty}>
-        {save.isPending ? 'Saving…' : 'Save changes'}
-      </button>
+      </div>
+      <div className="flex items-center justify-end gap-3 rounded-b-xl border-t border-slate-200 bg-slate-50/60 px-6 py-3">
+        {isDirty && <span className="text-sm text-slate-500">Unsaved changes</span>}
+        <button type="submit" className="btn-primary" disabled={save.isPending || !isDirty}>
+          {save.isPending ? 'Saving…' : 'Save changes'}
+        </button>
+      </div>
     </form>
   );
 }

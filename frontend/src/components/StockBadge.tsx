@@ -7,9 +7,9 @@ export function stockLevel(qty: number): StockLevel {
 }
 
 const STYLES: Record<StockLevel, string> = {
-  out: 'bg-red-100 text-red-700',
-  low: 'bg-amber-100 text-amber-800',
-  ok: 'bg-slate-100 text-slate-700',
+  out: 'bg-red-100 text-red-700 ring-red-200',
+  low: 'bg-amber-100 text-amber-800 ring-amber-200',
+  ok: 'bg-slate-100 text-slate-700 ring-slate-200',
 };
 
 export function StockBadge({ quantity }: { quantity: number }) {
@@ -17,7 +17,7 @@ export function StockBadge({ quantity }: { quantity: number }) {
   return (
     <span
       data-level={level}
-      className={`inline-block min-w-8 rounded-full px-2.5 py-0.5 text-center text-sm font-semibold ${STYLES[level]}`}
+      className={`inline-block min-w-9 rounded-md px-2 py-0.5 text-center text-sm font-semibold tabular-nums ring-1 ring-inset ${STYLES[level]}`}
     >
       {quantity}
     </span>

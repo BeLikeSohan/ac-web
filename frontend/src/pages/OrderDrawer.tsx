@@ -1,4 +1,4 @@
-import { X } from 'lucide-react';
+import { MessageCircle, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -25,7 +25,7 @@ export function StatusButtons({ status, busy, onPick }: { status: OrderStatus; b
           key={s}
           disabled={busy}
           onClick={() => onPick(s)}
-          className={s === 'cancelled' ? 'btn border border-red-300 text-red-700 hover:bg-red-50' : 'btn-primary'}
+          className={s === 'cancelled' ? 'btn-danger-outline' : 'btn-primary'}
         >
           {ACTION_LABEL[s]}
         </button>
@@ -66,58 +66,68 @@ export function OrderDrawer({ storeId, orderId, currency, onClose }: Props) {
 
   return (
     <div className="fixed inset-0 z-40 flex justify-end">
-      <div className="absolute inset-0 bg-slate-900/40" onClick={onClose} aria-hidden />
-      <aside role="dialog" aria-modal="true" aria-label="Order details" className="relative flex h-full w-full max-w-lg flex-col bg-white shadow-xl">
-        <header className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-          <h2 className="text-lg font-bold">{o ? `Order #${o.order_number}` : 'Order'}</h2>
-          <button onClick={onClose} aria-label="Close" className="rounded p-1 hover:bg-slate-100">
-            <X className="h-6 w-6" />
+      <div className="overlay" onClick={onClose} aria-hidden />
+      <aside
+        role="dialog"
+        aria-modal="true"
+        aria-label="Order details"
+        className="relative flex h-full w-full max-w-lg animate-slide-in flex-col border-l border-slate-200 bg-surface shadow-pop"
+      >
+        <header className="flex items-start justify-between gap-3 border-b border-slate-200 px-6 py-5">
+          <div>
+            <h2 className="text-base font-semibold text-slate-900">{o ? `Order #${o.order_number}` : 'Order'}</h2>
+            {o && <p className="mt-0.5 text-sm text-slate-500">{new Date(o.created_at).toLocaleString()}</p>}
+          </div>
+          <button onClick={onClose} aria-label="Close" className="btn-icon -mr-2 -mt-1">
+            <X className="h-5 w-5" />
           </button>
         </header>
-        <div className="flex-1 space-y-5 overflow-y-auto p-5">
+        <div className="flex-1 space-y-6 overflow-y-auto px-6 py-5">
           {order.isLoading ? (
             <Spinner label="Loading order…" />
           ) : order.error || !o ? (
-            <p className="text-red-600" role="alert">
+            <p className="text-sm text-red-600" role="alert">
               {order.error?.message ?? 'Order not found'}
             </p>
           ) : (
             <>
-              <div className="flex items-center justify-between">
-                <OrderStatusBadge status={o.status} />
-                <span className="text-sm text-slate-500">{new Date(o.created_at).toLocaleString()}</span>
-              </div>
+              <OrderStatusBadge status={o.status} />
 
               <section>
-                <h3 className="mb-2 font-semibold">Items</h3>
-                <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">
+                <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Items</h3>
+                <ul className="divide-y divide-slate-100 overflow-hidden rounded-lg border border-slate-200 text-sm">
                   {o.items.map((i) => (
-                    <li key={i.id} className="flex justify-between gap-3 p-3">
-                      <span>
-                        {i.quantity} × {i.product_name}
+                    <li key={i.id} className="flex justify-between gap-3 px-4 py-3">
+                      <span className="text-slate-900">
+                        <span className="tabular-nums text-slate-500">{i.quantity} ×</span> {i.product_name}
                         {(i.size || i.color) && <span className="text-slate-500"> ({[i.size, i.color].filter(Boolean).join(', ')})</span>}
                       </span>
-                      <span className="tabular-nums">{money.format(i.unit_price * i.quantity)}</span>
+                      <span className="tabular-nums text-slate-900">{money.format(i.unit_price * i.quantity)}</span>
                     </li>
                   ))}
+                  <li className="flex justify-between gap-3 bg-slate-50 px-4 py-3 font-semibold text-slate-900">
+                    <span>Total</span>
+                    <span className="tabular-nums">{money.format(o.total_amount)}</span>
+                  </li>
                 </ul>
-                <p className="mt-2 text-right font-semibold">Total: {money.format(o.total_amount)}</p>
               </section>
 
               <section>
-                <h3 className="mb-1 font-semibold">Customer</h3>
-                <p>{o.customer_name}</p>
-                <p className="text-slate-600">{o.phone}</p>
-                <p className="mt-1 text-slate-600">{o.delivery_address}</p>
-                {o.conversation_id && (
-                  <Link className="mt-2 inline-block text-brand-700 underline" to={`/app/conversations?c=${o.conversation_id}`}>
-                    View conversation
-                  </Link>
-                )}
+                <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Customer</h3>
+                <div className="rounded-lg border border-slate-200 p-4 text-sm">
+                  <p className="font-medium text-slate-900">{o.customer_name}</p>
+                  <p className="mt-0.5 text-slate-600">{o.phone}</p>
+                  <p className="mt-2 text-slate-600">{o.delivery_address}</p>
+                  {o.conversation_id && (
+                    <Link className="link mt-3 inline-flex items-center gap-1" to={`/app/conversations?c=${o.conversation_id}`}>
+                      <MessageCircle className="h-4 w-4" /> View conversation
+                    </Link>
+                  )}
+                </div>
               </section>
 
               <section>
-                <h3 className="mb-2 font-semibold">Update status</h3>
+                <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Update status</h3>
                 <StatusButtons status={o.status} busy={update.isPending} onPick={(s) => (s === 'cancelled' ? setConfirmCancel(true) : change(s))} />
               </section>
             </>

@@ -7,7 +7,7 @@ interface Props extends Omit<InputHTMLAttributes<HTMLInputElement>, 'name' | 'on
   registration: UseFormRegisterReturn;
 }
 
-export function Field({ label, error, registration, id, ...rest }: Props) {
+export function Field({ label, error, registration, id, className = '', ...rest }: Props) {
   const inputId = id ?? registration.name;
   return (
     <div>
@@ -16,7 +16,7 @@ export function Field({ label, error, registration, id, ...rest }: Props) {
       </label>
       <input
         id={inputId}
-        className={`input ${error ? 'border-red-500' : ''}`}
+        className={`input ${error ? '!border-red-500 focus:!ring-red-500/15' : ''} ${className}`}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${inputId}-error` : undefined}
         {...registration}

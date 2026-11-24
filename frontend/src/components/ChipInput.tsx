@@ -35,9 +35,9 @@ export function ChipInput({ id, label, value, onChange, placeholder, helper }: P
       <label htmlFor={id} className="label">
         {label}
       </label>
-      <div className="flex flex-wrap gap-1.5 rounded-lg border border-slate-300 bg-white p-2 focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-100">
+      <div className="flex min-h-10 flex-wrap items-center gap-1.5 rounded-lg border border-slate-200 bg-surface px-2 py-1.5 shadow-card transition-colors hover:border-slate-300 focus-within:border-brand-500 focus-within:ring-4 focus-within:ring-brand-500/15">
         {value.map((chip) => (
-          <span key={chip} className="inline-flex items-center gap-1 rounded-full bg-brand-50 py-1 pl-3 pr-1.5 text-sm text-brand-700">
+          <span key={chip} className="inline-flex items-center gap-1 rounded-md bg-brand-50 py-0.5 pl-2 pr-1 text-sm font-medium text-brand-700 ring-1 ring-inset ring-brand-200">
             {chip}
             <button type="button" onClick={() => onChange(value.filter((c) => c !== chip))} aria-label={`Remove ${chip}`} className="rounded-full p-0.5 hover:bg-brand-100">
               <X className="h-3.5 w-3.5" />
@@ -51,10 +51,10 @@ export function ChipInput({ id, label, value, onChange, placeholder, helper }: P
           onKeyDown={onKeyDown}
           onBlur={commit}
           placeholder={value.length ? '' : placeholder}
-          className="min-h-8 min-w-24 flex-1 bg-transparent text-base outline-none placeholder:text-slate-400"
+          className="min-h-7 min-w-24 flex-1 bg-transparent px-1 text-sm outline-none placeholder:text-slate-400"
         />
       </div>
-      {helper && <p className="mt-1 text-sm text-slate-500">{helper}</p>}
+      {helper && <p className="helper">{helper}</p>}
     </div>
   );
 }

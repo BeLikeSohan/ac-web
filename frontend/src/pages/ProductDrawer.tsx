@@ -85,16 +85,24 @@ export function ProductDrawer({ storeId, currency, product, categories, onClose 
 
   return (
     <div className="fixed inset-0 z-40 flex justify-end">
-      <div className="absolute inset-0 bg-slate-900/40" onClick={onClose} aria-hidden />
-      <aside role="dialog" aria-modal="true" aria-label={product ? 'Edit product' : 'Add product'} className="relative flex h-full w-full max-w-lg flex-col bg-white shadow-xl">
-        <header className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-          <h2 className="text-lg font-bold">{product ? 'Edit product' : 'Add product'}</h2>
-          <button onClick={onClose} aria-label="Close" className="rounded p-1 hover:bg-slate-100">
-            <X className="h-6 w-6" />
+      <div className="overlay" onClick={onClose} aria-hidden />
+      <aside
+        role="dialog"
+        aria-modal="true"
+        aria-label={product ? 'Edit product' : 'Add product'}
+        className="relative flex h-full w-full max-w-lg animate-slide-in flex-col border-l border-slate-200 bg-surface shadow-pop"
+      >
+        <header className="flex items-start justify-between gap-3 border-b border-slate-200 px-6 py-5">
+          <div>
+            <h2 className="text-base font-semibold text-slate-900">{product ? 'Edit product' : 'Add product'}</h2>
+            <p className="mt-0.5 text-sm text-slate-500">{product ? product.sku : 'New items are indexed for AI search after saving.'}</p>
+          </div>
+          <button onClick={onClose} aria-label="Close" className="btn-icon -mr-2 -mt-1">
+            <X className="h-5 w-5" />
           </button>
         </header>
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex min-h-0 flex-1 flex-col">
-          <div className="flex-1 space-y-4 overflow-y-auto p-5">
+          <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
             <Field label="Name" registration={register('name')} error={errors.name?.message} />
             <div className="grid grid-cols-2 gap-4">
               <Field label="SKU" registration={register('sku')} error={errors.sku?.message} />
@@ -119,7 +127,7 @@ export function ProductDrawer({ storeId, currency, product, categories, onClose 
               <label htmlFor="description" className="label">
                 Description
               </label>
-              <textarea id="description" rows={3} className="input py-2" {...register('description')} />
+              <textarea id="description" rows={3} className="input resize-y py-2.5 leading-relaxed" {...register('description')} />
               {errors.description && <p className="field-error">{errors.description.message}</p>}
             </div>
             <Field label="Image URL" type="url" placeholder="https://…" registration={register('image_url')} error={errors.image_url?.message} />
@@ -140,8 +148,8 @@ export function ProductDrawer({ storeId, currency, product, categories, onClose 
               )}
             />
           </div>
-          <footer className="flex justify-end gap-2 border-t border-slate-200 px-5 py-4">
-            <button type="button" className="btn-ghost" onClick={onClose}>
+          <footer className="flex justify-end gap-2 border-t border-slate-200 bg-slate-50/60 px-6 py-4">
+            <button type="button" className="btn-secondary" onClick={onClose}>
               Cancel
             </button>
             <button type="submit" className="btn-primary" disabled={save.isPending}>

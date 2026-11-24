@@ -34,7 +34,7 @@ export function LoginPage() {
     <AuthShell title="Welcome back" subtitle="Log in to manage your shop.">
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
         {serverError && (
-          <div role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+          <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-700">
             {serverError}
           </div>
         )}
@@ -50,9 +50,9 @@ export function LoginPage() {
           {isSubmitting ? 'Logging in…' : 'Log in'}
         </button>
       </form>
-      <p className="mt-6 text-center text-slate-600">
+      <p className="mt-8 text-center text-sm text-slate-500">
         New here?{' '}
-        <Link to="/signup" className="font-semibold text-brand-600 hover:underline">
+        <Link to="/signup" className="link">
           Create an account
         </Link>
       </p>

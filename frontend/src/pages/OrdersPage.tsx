@@ -1,5 +1,6 @@
-import { Search } from 'lucide-react';
+import { Inbox, Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { EmptyState, PageHeader } from '../components/Brand';
 import { OrderStatusBadge } from '../components/OrderStatusBadge';
 import { Spinner } from '../components/Spinner';
 import { useStore } from '../context/StoreContext';
@@ -39,41 +40,37 @@ function OrdersView({ storeId, currency }: { storeId: string; currency: string }
 
   return (
     <div>
-      <h1 className="text-2xl font-bold">Orders</h1>
+      <PageHeader title="Orders" description="Orders placed by customers in chat. Click one to update its status." />
 
-      <div role="tablist" aria-label="Order status" className="mt-4 flex flex-wrap gap-1">
-        {TABS.map((t) => (
-          <button
-            key={t.label}
-            role="tab"
-            aria-selected={filters.status === t.value}
-            onClick={() => setFilter({ status: t.value })}
-            className={`rounded-lg px-4 py-2 font-medium ${filters.status === t.value ? 'bg-brand-600 text-white' : 'text-slate-700 hover:bg-slate-100'}`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <div className="mt-6 flex flex-wrap items-end justify-between gap-3">
+        <div role="tablist" aria-label="Order status" className="segmented flex-wrap">
+          {TABS.map((t) => (
+            <button key={t.label} role="tab" aria-selected={filters.status === t.value} onClick={() => setFilter({ status: t.value })} className="segmented-item">
+              {t.label}
+            </button>
+          ))}
+        </div>
 
-      <div className="mt-4 flex flex-wrap items-end gap-3">
-        <div className="relative min-w-56 flex-1">
-          <label htmlFor="order-search" className="sr-only">
-            Search orders
-          </label>
-          <Search className="pointer-events-none absolute left-3 top-3.5 h-5 w-5 text-slate-400" />
-          <input id="order-search" className="input pl-10" placeholder="Order # or phone" value={search} onChange={(e) => setSearch(e.target.value)} />
-        </div>
-        <div>
-          <label htmlFor="order-from" className="label">
-            From
-          </label>
-          <input id="order-from" type="date" className="input" value={filters.from} max={filters.to || undefined} onChange={(e) => setFilter({ from: e.target.value })} />
-        </div>
-        <div>
-          <label htmlFor="order-to" className="label">
-            To
-          </label>
-          <input id="order-to" type="date" className="input" value={filters.to} min={filters.from || undefined} onChange={(e) => setFilter({ to: e.target.value })} />
+        <div className="flex flex-wrap items-end gap-2">
+          <div className="relative w-56">
+            <label htmlFor="order-search" className="sr-only">
+              Search orders
+            </label>
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input id="order-search" className="input pl-9" placeholder="Order # or phone" value={search} onChange={(e) => setSearch(e.target.value)} />
+          </div>
+          <div>
+            <label htmlFor="order-from" className="label !mb-1 text-xs">
+              From
+            </label>
+            <input id="order-from" type="date" className="input" value={filters.from} max={filters.to || undefined} onChange={(e) => setFilter({ from: e.target.value })} />
+          </div>
+          <div>
+            <label htmlFor="order-to" className="label !mb-1 text-xs">
+              To
+            </label>
+            <input id="order-to" type="date" className="input" value={filters.to} min={filters.from || undefined} onChange={(e) => setFilter({ to: e.target.value })} />
+          </div>
         </div>
       </div>
 
@@ -81,38 +78,38 @@ function OrdersView({ storeId, currency }: { storeId: string; currency: string }
         {orders.isLoading ? (
           <Spinner label="Loading orders…" />
         ) : orders.error ? (
-          <p className="p-6 text-red-600" role="alert">
+          <p className="p-6 text-sm text-red-600" role="alert">
             {orders.error.message}
           </p>
         ) : !data || data.items.length === 0 ? (
-          <p className="p-10 text-center text-slate-600">{filtered ? 'No orders match your filters.' : 'No orders yet. They will show up here when customers order in chat.'}</p>
+          <EmptyState icon={filtered ? Search : Inbox} title={filtered ? 'No orders match your filters.' : 'No orders yet. They will show up here when customers order in chat.'} />
         ) : (
-          <table className="w-full min-w-[56rem] text-left">
-            <thead className="border-b border-slate-200 text-sm text-slate-500">
+          <table className="table min-w-[56rem]">
+            <thead>
               <tr>
-                <th className="p-3 font-medium">Order</th>
-                <th className="p-3 font-medium">Date</th>
-                <th className="p-3 font-medium">Customer</th>
-                <th className="p-3 font-medium">Phone</th>
-                <th className="p-3 font-medium">Items</th>
-                <th className="p-3 text-right font-medium">Total</th>
-                <th className="p-3 font-medium">Status</th>
+                <th>Order</th>
+                <th>Date</th>
+                <th>Customer</th>
+                <th>Phone</th>
+                <th>Items</th>
+                <th className="text-right">Total</th>
+                <th>Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody>
               {data.items.map((o) => (
-                <tr key={o.id} className="cursor-pointer hover:bg-slate-50" onClick={() => setOpenId(o.id)}>
-                  <td className="p-3 font-medium">
-                    <button className="text-brand-700 underline" aria-label={`Open order ${o.order_number}`}>
+                <tr key={o.id} className="cursor-pointer" onClick={() => setOpenId(o.id)}>
+                  <td>
+                    <button className="font-mono text-sm font-medium text-brand-600 hover:underline dark:text-brand-700" aria-label={`Open order ${o.order_number}`}>
                       #{o.order_number}
                     </button>
                   </td>
-                  <td className="p-3 text-slate-600">{new Date(o.created_at).toLocaleDateString()}</td>
-                  <td className="p-3">{o.customer_name}</td>
-                  <td className="p-3 text-slate-600">{o.phone}</td>
-                  <td className="p-3 text-slate-600">{o.items.map((i) => `${i.quantity} × ${i.product_name}`).join(', ')}</td>
-                  <td className="p-3 text-right tabular-nums">{money.format(o.total_amount)}</td>
-                  <td className="p-3">
+                  <td className="whitespace-nowrap text-slate-500">{new Date(o.created_at).toLocaleDateString()}</td>
+                  <td className="font-medium text-slate-900">{o.customer_name}</td>
+                  <td className="whitespace-nowrap text-slate-500">{o.phone}</td>
+                  <td className="max-w-xs truncate text-slate-600">{o.items.map((i) => `${i.quantity} × ${i.product_name}`).join(', ')}</td>
+                  <td className="text-right font-medium tabular-nums text-slate-900">{money.format(o.total_amount)}</td>
+                  <td>
                     <OrderStatusBadge status={o.status} />
                   </td>
                 </tr>
@@ -123,18 +120,22 @@ function OrdersView({ storeId, currency }: { storeId: string; currency: string }
       </div>
 
       {data && data.total > 0 && (
-        <div className="mt-4 flex items-center justify-between text-sm text-slate-600">
-          <span>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm text-slate-500">
+          <span className="flex items-center gap-2">
+            <span className="relative flex h-2 w-2">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+            </span>
             {data.total} order{data.total === 1 ? '' : 's'} · refreshes every 10 s
           </span>
           <div className="flex items-center gap-2">
-            <button className="btn-ghost border border-slate-300" disabled={filters.page <= 1} onClick={() => setFilters((f) => ({ ...f, page: f.page - 1 }))}>
+            <button className="btn-secondary !min-h-9" disabled={filters.page <= 1} onClick={() => setFilters((f) => ({ ...f, page: f.page - 1 }))}>
               Previous
             </button>
-            <span>
+            <span className="px-1 tabular-nums">
               Page {filters.page} of {totalPages}
             </span>
-            <button className="btn-ghost border border-slate-300" disabled={filters.page >= totalPages} onClick={() => setFilters((f) => ({ ...f, page: f.page + 1 }))}>
+            <button className="btn-secondary !min-h-9" disabled={filters.page >= totalPages} onClick={() => setFilters((f) => ({ ...f, page: f.page + 1 }))}>
               Next
             </button>
           </div>

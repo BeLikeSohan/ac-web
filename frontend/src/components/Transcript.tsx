@@ -5,18 +5,24 @@ const time = (iso: string) => new Date(iso).toLocaleString([], { dateStyle: 'med
 /** Customer bubbles on the left, bot bubbles on the right. */
 export function Transcript({ messages, showDetails }: { messages: ChatMessage[]; showDetails: boolean }) {
   return (
-    <ol className="space-y-3" aria-label="Conversation transcript">
+    <ol className="space-y-4" aria-label="Conversation transcript">
       {messages.map((m) => {
         const bot = m.role === 'assistant';
         const meta = m.metadata;
         return (
           <li key={m.id} data-role={m.role} className={`flex flex-col ${bot ? 'items-end' : 'items-start'}`}>
-            <div className={`max-w-[80%] whitespace-pre-wrap rounded-2xl px-4 py-2 ${bot ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-900'}`}>{m.content}</div>
-            <time dateTime={m.created_at} className="mt-1 text-xs text-slate-500">
+            <div
+              className={`max-w-[80%] whitespace-pre-wrap px-4 py-2.5 text-sm leading-relaxed ${
+                bot ? 'rounded-2xl rounded-br-md bg-brand-600 text-white shadow-sm shadow-brand-600/20' : 'rounded-2xl rounded-bl-md bg-slate-100 text-slate-900'
+              }`}
+            >
+              {m.content}
+            </div>
+            <time dateTime={m.created_at} className="mt-1 px-1 text-[11px] text-slate-400">
               {bot ? 'Bot' : 'Customer'} · {time(m.created_at)}
             </time>
             {bot && showDetails && meta && (
-              <div data-testid="ai-details" className="mt-1 max-w-[80%] rounded-lg border border-slate-200 bg-white p-2 text-xs text-slate-600">
+              <div data-testid="ai-details" className="mt-1.5 max-w-[80%] rounded-lg border border-dashed border-slate-300 bg-slate-50 p-2.5 font-mono text-[11px] leading-relaxed text-slate-600">
                 <p>
                   Intent: <b>{meta.intent ?? '—'}</b>
                   {meta.timings && (

@@ -1,6 +1,7 @@
-import { ArrowDown, ArrowUp, ImageOff, Pencil, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, ImageOff, PackageOpen, Pencil, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { EmptyState, PageHeader } from '../components/Brand';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Spinner } from '../components/Spinner';
 import { StockAdjust } from '../components/StockAdjust';
@@ -22,7 +23,8 @@ const SORTS: { value: ProductSort; label: string }[] = [
 export function EmbeddingBadge({ status }: { status: Product['embedding_status'] }) {
   const ready = status === 'ready';
   return (
-    <span className={`inline-block rounded-full px-2.5 py-0.5 text-sm font-medium ${ready ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>
+    <span className={`badge ${ready ? 'bg-emerald-50 text-emerald-700 ring-emerald-200' : 'bg-slate-100 text-slate-600 ring-slate-200'}`}>
+      <span className={`badge-dot ${ready ? '' : 'animate-pulse'}`} aria-hidden />
       {ready ? 'AI ready' : 'Pending'}
     </span>
   );
@@ -97,25 +99,28 @@ function ProductsView({ storeId, currency }: { storeId: string; currency: string
 
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Products</h1>
-        <div className="flex gap-2">
-          <button className="btn-ghost border border-slate-300" onClick={onReindex} disabled={reindex.isPending}>
-            <RefreshCw className={`h-5 w-5 ${reindex.isPending ? 'animate-spin' : ''}`} /> Re-index AI search
-          </button>
-          <button className="btn-primary" onClick={() => setDrawer({})}>
-            <Plus className="h-5 w-5" /> Add product
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        title="Products"
+        description="Your catalog. The bot only answers from what’s listed here."
+        actions={
+          <>
+            <button className="btn-secondary" onClick={onReindex} disabled={reindex.isPending}>
+              <RefreshCw className={`h-4 w-4 ${reindex.isPending ? 'animate-spin' : ''}`} /> Re-index AI search
+            </button>
+            <button className="btn-primary" onClick={() => setDrawer({})}>
+              <Plus className="h-4 w-4" /> Add product
+            </button>
+          </>
+        }
+      />
 
-      <div className="mt-5 flex flex-wrap items-end gap-3">
+      <div className="mt-6 flex flex-wrap items-end gap-2">
         <div className="relative min-w-56 flex-1">
           <label htmlFor="product-search" className="sr-only">
             Search products
           </label>
-          <Search className="pointer-events-none absolute left-3 top-3.5 h-5 w-5 text-slate-400" />
-          <input id="product-search" className="input pl-10" placeholder="Search name, SKU or description" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input id="product-search" className="input pl-9" placeholder="Search name, SKU or description" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
         <div>
           <label htmlFor="filter-category" className="sr-only">
@@ -152,11 +157,11 @@ function ProductsView({ storeId, currency }: { storeId: string; currency: string
             ))}
           </select>
           <button
-            className="btn-ghost border border-slate-300 !px-3"
+            className="btn-secondary !px-2.5"
             aria-label={filters.order === 'asc' ? 'Sorted ascending, switch to descending' : 'Sorted descending, switch to ascending'}
             onClick={() => setFilter({ order: filters.order === 'asc' ? 'desc' : 'asc' })}
           >
-            {filters.order === 'asc' ? <ArrowUp className="h-5 w-5" /> : <ArrowDown className="h-5 w-5" />}
+            {filters.order === 'asc' ? <ArrowUp className="h-4 w-4" /> : <ArrowDown className="h-4 w-4" />}
           </button>
         </div>
       </div>
@@ -165,60 +170,60 @@ function ProductsView({ storeId, currency }: { storeId: string; currency: string
         {products.isLoading ? (
           <Spinner label="Loading products…" />
         ) : products.error ? (
-          <p className="p-6 text-red-600" role="alert">
+          <p className="p-6 text-sm text-red-600" role="alert">
             {products.error.message}
           </p>
         ) : !data || data.items.length === 0 ? (
-          <p className="p-10 text-center text-slate-600">{filtered ? 'No products match your filters.' : 'No products yet. Add your first one!'}</p>
+          <EmptyState icon={filtered ? Search : PackageOpen} title={filtered ? 'No products match your filters.' : 'No products yet. Add your first one!'} />
         ) : (
-          <table className="w-full min-w-[56rem] text-left">
-            <thead className="border-b border-slate-200 text-sm text-slate-500">
+          <table className="table min-w-[56rem]">
+            <thead>
               <tr>
-                <th className="p-3 font-medium">Product</th>
-                <th className="p-3 font-medium">SKU</th>
-                <th className="p-3 font-medium">Category</th>
-                <th className="p-3 text-right font-medium">Price</th>
-                <th className="p-3 font-medium">Stock</th>
-                <th className="p-3 font-medium">AI search</th>
-                <th className="p-3 font-medium">
+                <th>Product</th>
+                <th>SKU</th>
+                <th>Category</th>
+                <th className="text-right">Price</th>
+                <th>Stock</th>
+                <th>AI search</th>
+                <th>
                   <span className="sr-only">Actions</span>
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody>
               {data.items.map((p) => (
                 <tr key={p.id} className={p.is_active ? '' : 'opacity-60'}>
-                  <td className="p-3">
+                  <td>
                     <div className="flex items-center gap-3">
                       {p.image_url ? (
-                        <img src={p.image_url} alt="" className="h-12 w-12 rounded-lg border border-slate-200 object-cover" />
+                        <img src={p.image_url} alt="" className="h-10 w-10 rounded-lg object-cover ring-1 ring-slate-200" />
                       ) : (
-                        <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-slate-100 text-slate-400">
-                          <ImageOff className="h-5 w-5" />
+                        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-100 text-slate-400 ring-1 ring-inset ring-slate-200">
+                          <ImageOff className="h-4 w-4" />
                         </div>
                       )}
-                      <span className="font-medium">
+                      <span className="font-medium text-slate-900">
                         {p.name}
-                        {!p.is_active && <span className="ml-2 text-sm font-normal text-slate-500">(Archived)</span>}
+                        {!p.is_active && <span className="ml-2 text-xs font-normal text-slate-500">(Archived)</span>}
                       </span>
                     </div>
                   </td>
-                  <td className="p-3 text-slate-600">{p.sku}</td>
-                  <td className="p-3 text-slate-600">{p.category ?? '—'}</td>
-                  <td className="p-3 text-right tabular-nums">{money.format(p.price)}</td>
-                  <td className="p-3">
+                  <td className="font-mono text-xs text-slate-500">{p.sku}</td>
+                  <td className="text-slate-600">{p.category ?? '—'}</td>
+                  <td className="text-right font-medium tabular-nums text-slate-900">{money.format(p.price)}</td>
+                  <td>
                     <StockAdjust storeId={storeId} product={p} />
                   </td>
-                  <td className="p-3">
+                  <td>
                     <EmbeddingBadge status={p.embedding_status} />
                   </td>
-                  <td className="p-3">
-                    <div className="flex justify-end gap-1">
-                      <button className="btn-ghost !px-2" aria-label={`Edit ${p.name}`} onClick={() => setDrawer({ product: p })}>
-                        <Pencil className="h-5 w-5" />
+                  <td>
+                    <div className="flex justify-end gap-0.5">
+                      <button className="btn-icon" aria-label={`Edit ${p.name}`} onClick={() => setDrawer({ product: p })}>
+                        <Pencil className="h-4 w-4" />
                       </button>
-                      <button className="btn-ghost !px-2 text-red-600" aria-label={`Delete ${p.name}`} onClick={() => setToDelete(p)}>
-                        <Trash2 className="h-5 w-5" />
+                      <button className="btn-icon hover:!bg-red-50 hover:!text-red-600" aria-label={`Delete ${p.name}`} onClick={() => setToDelete(p)}>
+                        <Trash2 className="h-4 w-4" />
                       </button>
                     </div>
                   </td>
@@ -230,18 +235,18 @@ function ProductsView({ storeId, currency }: { storeId: string; currency: string
       </div>
 
       {data && data.total > 0 && (
-        <div className="mt-4 flex items-center justify-between text-sm text-slate-600">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm text-slate-500">
           <span>
             {data.total} product{data.total === 1 ? '' : 's'}
           </span>
           <div className="flex items-center gap-2">
-            <button className="btn-ghost border border-slate-300" disabled={filters.page <= 1} onClick={() => setFilters((f) => ({ ...f, page: f.page - 1 }))}>
+            <button className="btn-secondary !min-h-9" disabled={filters.page <= 1} onClick={() => setFilters((f) => ({ ...f, page: f.page - 1 }))}>
               Previous
             </button>
-            <span>
+            <span className="px-1 tabular-nums">
               Page {filters.page} of {totalPages}
             </span>
-            <button className="btn-ghost border border-slate-300" disabled={filters.page >= totalPages} onClick={() => setFilters((f) => ({ ...f, page: f.page + 1 }))}>
+            <button className="btn-secondary !min-h-9" disabled={filters.page >= totalPages} onClick={() => setFilters((f) => ({ ...f, page: f.page + 1 }))}>
               Next
             </button>
           </div>

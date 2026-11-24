@@ -38,21 +38,21 @@ export function StockAdjust({ storeId, product }: { storeId: string; product: Pr
           type="number"
           min={0}
           aria-label={`Set stock for ${product.name}`}
-          className="input !min-h-9 w-20"
+          className="input !min-h-8 w-20"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
         />
-        <button type="submit" className="btn-primary !min-h-9 !px-3 text-sm" disabled={stock.isPending}>
+        <button type="submit" className="btn-primary !min-h-8 !px-3" disabled={stock.isPending}>
           Save
         </button>
-        <button type="button" className="btn-ghost !min-h-9 !px-2 text-sm" onClick={() => setEditing(false)}>
+        <button type="button" className="btn-ghost !min-h-8 !px-2" onClick={() => setEditing(false)}>
           Cancel
         </button>
       </form>
     );
   }
 
-  const btn = 'flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300 hover:bg-slate-100 disabled:opacity-40';
+  const btn = 'flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-surface text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 disabled:opacity-40';
   return (
     <div className="flex items-center gap-1.5">
       <button className={btn} aria-label={`Decrease stock of ${product.name}`} disabled={stock.isPending || product.stock_quantity <= 0} onClick={() => run({ adjust: -1 })}>
@@ -63,7 +63,7 @@ export function StockAdjust({ storeId, product }: { storeId: string; product: Pr
         <Plus className="h-4 w-4" />
       </button>
       <button
-        className="ml-1 text-sm font-medium text-brand-700 hover:underline"
+        className="link ml-1 text-sm"
         onClick={() => {
           setDraft(String(product.stock_quantity));
           setEditing(true);

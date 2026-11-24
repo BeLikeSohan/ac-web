@@ -33,7 +33,7 @@ export function SignupPage() {
     <AuthShell title="Create your account" subtitle="It only takes a minute.">
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
         {serverError && (
-          <div role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+          <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-700">
             {serverError}
           </div>
         )}
@@ -50,9 +50,9 @@ export function SignupPage() {
           {isSubmitting ? 'Creating account…' : 'Sign up'}
         </button>
       </form>
-      <p className="mt-6 text-center text-slate-600">
+      <p className="mt-8 text-center text-sm text-slate-500">
         Already have an account?{' '}
-        <Link to="/login" className="font-semibold text-brand-600 hover:underline">
+        <Link to="/login" className="link">
           Log in
         </Link>
       </p>

@@ -1,3 +1,4 @@
+import { AlertTriangle } from 'lucide-react';
 import { useEffect, type ReactNode } from 'react';
 
 interface Props {
@@ -20,17 +21,30 @@ export function ConfirmDialog({ open, title, children, confirmLabel, busy, onCon
 
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
-      <div role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
-        <h2 id="confirm-title" className="text-lg font-bold">
-          {title}
-        </h2>
-        <div className="mt-2 text-slate-600">{children}</div>
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="overlay" onClick={onCancel} aria-hidden />
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="confirm-title"
+        className="relative w-full max-w-md animate-pop-in rounded-2xl border border-slate-200 bg-surface p-6 shadow-pop"
+      >
+        <div className="flex gap-4">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-100 text-red-600">
+            <AlertTriangle className="h-5 w-5" />
+          </span>
+          <div>
+            <h2 id="confirm-title" className="text-base font-semibold text-slate-900">
+              {title}
+            </h2>
+            <div className="mt-1.5 text-sm text-slate-500">{children}</div>
+          </div>
+        </div>
         <div className="mt-6 flex justify-end gap-2">
-          <button className="btn-ghost" onClick={onCancel} disabled={busy}>
+          <button className="btn-secondary" onClick={onCancel} disabled={busy}>
             Cancel
           </button>
-          <button className="btn bg-red-600 text-white hover:bg-red-700" onClick={onConfirm} disabled={busy}>
+          <button className="btn-danger" onClick={onConfirm} disabled={busy}>
             {busy ? 'Working…' : confirmLabel}
           </button>
         </div>

@@ -1,5 +1,6 @@
-import { RotateCcw, Send } from 'lucide-react';
+import { Activity, Bot, ClipboardList, RotateCcw, Send } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
+import { LogoMark, PageHeader } from '../components/Brand';
 import { useStore } from '../context/StoreContext';
 import { useToast } from '../context/ToastContext';
 import { usePlaygroundChat } from '../hooks/useConversations';
@@ -58,70 +59,111 @@ function PlaygroundView({ storeId }: { storeId: string }) {
 
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Playground</h1>
-        <button className="btn-ghost border border-slate-300" onClick={reset}>
-          <RotateCcw className="h-5 w-5" /> New session
-        </button>
-      </div>
+      <PageHeader
+        title="Playground"
+        description="Chat with your bot the way a customer would. Nothing here reaches real customers."
+        actions={
+          <button className="btn-secondary" onClick={reset}>
+            <RotateCcw className="h-4 w-4" /> New session
+          </button>
+        }
+      />
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_20rem]">
-        <section className="card flex h-[65vh] flex-col !p-0" aria-label="Chat">
-          <ol className="flex-1 space-y-3 overflow-y-auto p-4" aria-label="Messages">
-            {lines.length === 0 && <li className="py-10 text-center text-slate-500">Say hello to your bot to start.</li>}
+      <div className="mt-6 grid gap-4 lg:grid-cols-[1fr_20rem]">
+        <section className="card flex h-[68vh] flex-col overflow-hidden !p-0" aria-label="Chat">
+          <div className="flex items-center gap-3 border-b border-slate-200 px-5 py-3">
+            <LogoMark className="h-9 w-9" />
+            <div>
+              <p className="text-sm font-semibold text-slate-900">Your shop bot</p>
+              <p className="flex items-center gap-1.5 text-xs text-slate-500">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Test session
+              </p>
+            </div>
+          </div>
+          <ol className="flex-1 space-y-3 overflow-y-auto bg-slate-50/50 p-5" aria-label="Messages">
+            {lines.length === 0 && (
+              <li className="flex h-full flex-col items-center justify-center text-center">
+                <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-brand-50 text-brand-600 ring-8 ring-brand-50/50 dark:text-brand-700">
+                  <Bot className="h-6 w-6" />
+                </span>
+                <p className="text-sm font-medium text-slate-900">Say hello to your bot to start.</p>
+                <p className="mt-1 text-sm text-slate-500">Try “blue panjabi ache?” or ask about a price.</p>
+              </li>
+            )}
             {lines.map((l) => (
-              <li key={l.id} data-role={l.role} className={`flex ${l.role === 'assistant' ? 'justify-end' : 'justify-start'}`}>
-                <div className={`max-w-[80%] whitespace-pre-wrap rounded-2xl px-4 py-2 ${l.role === 'assistant' ? 'bg-brand-600 text-white' : 'bg-slate-100'}`}>{l.text}</div>
+              <li key={l.id} data-role={l.role} className={`flex animate-rise-in ${l.role === 'assistant' ? 'justify-end' : 'justify-start'}`}>
+                <div
+                  className={`max-w-[80%] whitespace-pre-wrap px-4 py-2.5 text-sm leading-relaxed ${
+                    l.role === 'assistant'
+                      ? 'rounded-2xl rounded-br-md bg-brand-600 text-white shadow-sm shadow-brand-600/20'
+                      : 'rounded-2xl rounded-bl-md border border-slate-200 bg-surface text-slate-900'
+                  }`}
+                >
+                  {l.text}
+                </div>
               </li>
             ))}
-            {chat.isPending && <li className="text-sm text-slate-500">Bot is typing…</li>}
+            {chat.isPending && (
+              <li className="flex justify-end" aria-label="Bot is typing…">
+                <span className="flex gap-1 rounded-2xl rounded-br-md bg-brand-100 px-4 py-3">
+                  {[0, 150, 300].map((d) => (
+                    <span key={d} className="h-1.5 w-1.5 animate-bounce rounded-full bg-brand-500" style={{ animationDelay: `${d}ms` }} />
+                  ))}
+                </span>
+              </li>
+            )}
           </ol>
-          <form onSubmit={send} className="flex gap-2 border-t border-slate-200 p-3">
+          <form onSubmit={send} className="flex gap-2 border-t border-slate-200 bg-surface p-3">
             <label htmlFor="pg-input" className="sr-only">
               Message
             </label>
             <input id="pg-input" className="input" placeholder="Type a message" value={text} maxLength={2000} onChange={(e) => setText(e.target.value)} />
             <button type="submit" className="btn-primary" disabled={!text.trim() || chat.isPending}>
-              <Send className="h-5 w-5" /> Send
+              <Send className="h-4 w-4" /> Send
             </button>
           </form>
         </section>
 
         <aside className="space-y-4" aria-label="Debug panel">
-          <div className="card">
-            <h2 className="font-semibold">Debug</h2>
+          <div className="card !p-5">
+            <h2 className="flex items-center gap-2 card-title">
+              <Activity className="h-4 w-4 text-slate-400" /> Debug
+            </h2>
             {!debug ? (
               <p className="mt-2 text-sm text-slate-500">Send a message to see what the bot retrieved.</p>
             ) : (
-              <div className="mt-2 space-y-2 text-sm">
-                <p>
-                  Intent: <b>{debug.intent ?? '—'}</b>
-                </p>
+              <div className="mt-4 space-y-4 text-sm">
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-500">Intent</span>
+                  <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-xs font-medium text-slate-800">{debug.intent ?? '—'}</span>
+                </div>
                 <div>
-                  <p className="font-medium">Retrieved products</p>
+                  <p className="mb-1.5 text-slate-500">Retrieved products</p>
                   {debug.retrieved.length === 0 ? (
-                    <p className="text-slate-500">None</p>
+                    <p className="text-slate-400">None</p>
                   ) : (
-                    <ul>
+                    <ul className="space-y-1">
                       {debug.retrieved.map((r) => (
-                        <li key={r.id}>
+                        <li key={r.id} className="rounded-md bg-slate-50 px-2 py-1 text-slate-700 ring-1 ring-inset ring-slate-100">
                           {r.name} — {r.similarity === null ? 'carried over' : r.similarity.toFixed(2)}
                         </li>
                       ))}
                     </ul>
                   )}
                 </div>
-                <p>
+                <p className="border-t border-slate-100 pt-3 text-xs text-slate-500">
                   Timings: retrieval {debug.timings.retrievalMs} ms · LLM {debug.timings.llmMs} ms · total {debug.timings.totalMs} ms
                 </p>
               </div>
             )}
           </div>
           {draft && (
-            <div className="card" data-testid="order-draft">
-              <h2 className="font-semibold">Order draft</h2>
-              <p className="text-sm text-slate-500">Stage: {draft.state.replace('_', ' ')}</p>
-              <dl className="mt-2 space-y-1 text-sm">
+            <div className="card animate-rise-in !p-5" data-testid="order-draft">
+              <h2 className="flex items-center gap-2 card-title">
+                <ClipboardList className="h-4 w-4 text-slate-400" /> Order draft
+              </h2>
+              <p className="mt-1 text-xs capitalize text-slate-500">Stage: {draft.state.replace('_', ' ')}</p>
+              <dl className="mt-3 space-y-1.5 text-sm">
                 {(
                   [
                     ['Product', draft.product_name],
@@ -137,7 +179,7 @@ function PlaygroundView({ storeId }: { storeId: string }) {
                   .map(([k, v]) => (
                     <div key={k} className="flex justify-between gap-3">
                       <dt className="text-slate-500">{k}</dt>
-                      <dd className="text-right">{v}</dd>
+                      <dd className="text-right font-medium text-slate-900">{v}</dd>
                     </div>
                   ))}
               </dl>
