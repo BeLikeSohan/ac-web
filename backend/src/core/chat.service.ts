@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { and, desc, eq, sql } from 'drizzle-orm';
+import { chatTurnJsonSchema, chatTurnSchema } from '../ai/chat-turn.schema';
 import { OpenAiMessage, OpenAiService } from '../ai/openai.service';
 import {
   buildSystemPrompt,
@@ -8,6 +9,11 @@ import {
 } from '../ai/prompts';
 import { Database, DRIZZLE } from '../db/db.module';
 import { conversations, customers, messages, stores } from '../db/schema';
+import {
+  draftProductId,
+  FlowState,
+  OrderFlowService,
+} from './order-flow.service';
 import { RetrievalService } from './retrieval.service';
 import type { Channel, IncomingMessage, OutgoingReply } from './types';
 
@@ -25,6 +31,7 @@ export class ChatService {
     @Inject(DRIZZLE) private readonly db: Database,
     private readonly retrieval: RetrievalService,
     private readonly openai: OpenAiService,
+    private readonly orderFlow: OrderFlowService,
   ) {}
 
   async handleIncomingMessage(msg: IncomingMessage): Promise<OutgoingReply> {
@@ -41,7 +48,7 @@ export class ChatService {
     if (!store) throw new Error('Store not found');
 
     const text = msg.text?.trim() ?? '';
-    const conversation = await this.openConversation(msg);
+    const { conversation, customer } = await this.openConversation(msg);
     await this.saveMessage(
       storeId,
       conversation.id,
@@ -66,34 +73,58 @@ export class ChatService {
           .filter((id) => !foundIds.has(id))
           .slice(0, CARRY_OVER_MAX),
       );
-      const retrieved = [...found, ...carried];
+      // A product being ordered must stay in PRODUCT DATA even if this message ("yes",
+      // a phone number) doesn't match it.
+      const seen = new Set([...foundIds, ...carried.map((p) => p.id)]);
+      const draftId = draftProductId(conversation.stateData);
+      const draftProduct =
+        draftId && !seen.has(draftId)
+          ? await this.retrieval.getProductsByIds(storeId, [draftId])
+          : [];
+      const retrieved = [...found, ...carried, ...draftProduct];
       const retrievalMs = Date.now() - retrievalStart;
 
       // Keep the old context when this message matched nothing.
-      if (found.length > 0) {
-        await this.db
-          .update(conversations)
-          .set({
-            stateData: {
+      const stateData =
+        found.length > 0
+          ? {
               ...conversation.stateData,
               lastProductIds: found.map((p) => p.id),
-            },
-          })
-          .where(
-            and(
-              eq(conversations.id, conversation.id),
-              eq(conversations.storeId, storeId),
-            ),
-          );
-      }
+            }
+          : conversation.stateData;
+      const flowState = conversation.state as FlowState;
 
       const llmStart = Date.now();
-      const reply = (
-        await this.openai.generateText({
-          system: buildSystemPrompt(store, retrieved),
-          contents: toChatMessages(history),
-        })
-      ).trim();
+      const flowInfo = await this.orderFlow.promptInfo({
+        storeId,
+        currency: store.currency,
+        customer,
+        state: flowState,
+        stateData,
+      });
+      const turn = await this.openai.generateJson({
+        system: buildSystemPrompt(store, retrieved, flowInfo),
+        contents: toChatMessages(history),
+        responseSchema: chatTurnJsonSchema,
+        zodSchema: chatTurnSchema,
+      });
+      const outcome = await this.orderFlow.applyTurn(
+        {
+          storeId,
+          currency: store.currency,
+          customer,
+          conversationId: conversation.id,
+          state: flowState,
+          stateData,
+          allowedProductIds: new Set(retrieved.map((p) => p.id)),
+          recentCustomerTexts: history
+            .filter((m) => m.role === 'customer')
+            .map((m) => m.content)
+            .slice(-3),
+        },
+        turn,
+      );
+      const reply = outcome.reply;
       const timings = {
         retrievalMs,
         llmMs: Date.now() - llmStart,
@@ -107,18 +138,23 @@ export class ChatService {
             name: p.name,
             similarity: p.similarity,
           })),
-          ...carried.map((p) => ({
+          ...[...carried, ...draftProduct].map((p) => ({
             id: p.id,
             name: p.name,
             similarity: null,
           })),
         ],
         timings,
+        intent: turn.intent,
+        state: outcome.state,
       };
       await this.saveMessage(storeId, conversation.id, 'assistant', reply, {
         retrievedProductIds: debug.retrieved.map((r) => r.id),
         similarities: debug.retrieved.map((r) => r.similarity),
         timings,
+        intent: turn.intent,
+        state: outcome.state,
+        ...(outcome.orderNumber && { orderNumber: outcome.orderNumber }),
       });
       return { text: reply, debug };
     } catch (err) {
@@ -204,10 +240,10 @@ export class ChatService {
           displayName: sql`coalesce(excluded.display_name, ${customers.displayName})`,
         },
       })
-      .returning({ id: customers.id });
+      .returning();
 
     const [existing] = await this.latestConversation(msg.storeId, customer.id);
-    if (existing) return existing;
+    if (existing) return { conversation: existing, customer };
     const [created] = await this.db
       .insert(conversations)
       .values({
@@ -216,7 +252,7 @@ export class ChatService {
         channel: msg.channel,
       })
       .returning();
-    return created;
+    return { conversation: created, customer };
   }
 
   private async saveMessage(

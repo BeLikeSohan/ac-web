@@ -28,6 +28,7 @@ export function formatProduct(p: SearchResult, currency: string): string {
   const stock =
     p.stockQuantity > 0 ? `${p.stockQuantity} in stock` : 'OUT OF STOCK (0)';
   const parts = [
+    `id: ${p.id}`,
     `name: ${p.name}`,
     `price: ${p.price} ${currency}`,
     `stock: ${stock}`,
@@ -41,9 +42,58 @@ export function formatProduct(p: SearchResult, currency: string): string {
   return `- ${parts.join(' | ')}`;
 }
 
+/** Order-flow facts the model needs this turn (all computed by the backend). */
+export interface FlowPromptInfo {
+  state: 'browsing' | 'collecting_order' | 'confirming_order';
+  /** One line per draft field that is filled in, e.g. "quantity: 2". */
+  draftLines: string[];
+  /** Labels of what the draft still lacks. */
+  missing: string[];
+  /** The customer's last orders in this store, formatted from DB rows. */
+  recentOrders: string[];
+}
+
+function flowSection(flow: FlowPromptInfo): string[] {
+  const lines = [
+    '',
+    'OUTPUT FORMAT: reply with JSON {reply, intent, order}.',
+    '- intent: browse (asking about products), order (wants to buy something), provide_details (giving order details such as quantity/size/name/phone/address), confirm (says yes to the order summary), cancel (says no / wants to stop ordering), order_status (asks about an existing order), smalltalk.',
+    '- order: ONLY fields the customer stated or changed in their latest message; null for everything else. productId must be copied from an "id:" in PRODUCT DATA, or null. Never guess phone numbers or addresses.',
+    '- Never say an order is placed, confirmed or cancelled: the system handles that and appends the order summary itself. Do not write the summary yourself.',
+    '',
+    'ORDER STATE:',
+    `- conversation state: ${flow.state}`,
+  ];
+  if (flow.state === 'browsing') {
+    lines.push(
+      '- No order in progress. If the customer wants to buy a product, use intent "order" and ask which details are needed (quantity, size/color if the product has them, name, phone, delivery address).',
+    );
+  } else {
+    lines.push(
+      `- draft order so far: ${flow.draftLines.length ? flow.draftLines.join('; ') : '(empty)'}`,
+      `- still missing: ${flow.missing.length ? flow.missing.join(', ') : 'nothing'}`,
+      '- Ask only for what is missing, one short question. Do not ask again for fields already in the draft.',
+      '- If nothing is missing after this message, reply with a short acknowledgement and NO question; the system appends the summary and asks for confirmation.',
+    );
+    if (flow.state === 'confirming_order') {
+      lines.push(
+        '- The customer was shown the order summary and asked to confirm. "yes" -> intent confirm; "no"/stop -> intent cancel; a change -> intent provide_details with the changed fields in order.',
+      );
+    }
+  }
+  lines.push(
+    '',
+    "CUSTOMER'S RECENT ORDERS (use for order_status questions; state only what is listed):",
+    ...(flow.recentOrders.length ? flow.recentOrders : ['(none)']),
+    'END OF ORDERS',
+  );
+  return lines;
+}
+
 export function buildSystemPrompt(
   store: PromptStore,
   retrieved: SearchResult[],
+  flow?: FlowPromptInfo,
 ): string {
   const productData = retrieved.length
     ? retrieved.map((p) => formatProduct(p, store.currency)).join('\n')
@@ -64,6 +114,7 @@ export function buildSystemPrompt(
     productData,
     'END OF PRODUCT DATA',
   ];
+  if (flow) lines.push(...flowSection(flow));
   const persona = store.botPersona?.trim();
   if (persona) lines.push('', `STORE TONE NOTES: ${persona}`);
   return lines.join('\n');

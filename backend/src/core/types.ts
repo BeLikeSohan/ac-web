@@ -18,6 +18,8 @@ export interface ReplyDebug {
   /** similarity is null for products carried over from earlier turns. */
   retrieved: { id: string; name: string; similarity: number | null }[];
   timings: { retrievalMs: number; llmMs: number; totalMs: number };
+  intent?: string;
+  state?: string;
 }
 
 /** The one reply format every channel converts from. */

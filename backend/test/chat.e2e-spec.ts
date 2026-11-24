@@ -23,7 +23,7 @@ describe('ChatService + playground (e2e)', () => {
 
   const http = () => request(app.getHttpServer());
   const auth = (t = token) => ({ Authorization: `Bearer ${t}` });
-  const lastCall = () => openai.textCalls[openai.textCalls.length - 1];
+  const lastCall = () => openai.jsonCalls[openai.jsonCalls.length - 1];
 
   /** The embedding is the fake embedding of `embedAs`, so querying that text matches exactly. */
   async function addProduct(
@@ -117,7 +117,7 @@ describe('ChatService + playground (e2e)', () => {
   });
 
   it("puts only this store's retrieved products in the prompt", async () => {
-    openai.textReply = 'We have Blue Panjabi.';
+    openai.setReply('We have Blue Panjabi.');
     const reply = await send('s-products', 'blue panjabi');
 
     expect(reply.text).toBe('We have Blue Panjabi.');
@@ -148,9 +148,9 @@ describe('ChatService + playground (e2e)', () => {
   });
 
   it('includes the conversation history in order, wrapping customer turns', async () => {
-    openai.textReply = 'first answer';
+    openai.setReply('first answer');
     await send('s-history', 'blue panjabi');
-    openai.textReply = 'second answer';
+    openai.setReply('second answer');
     await send('s-history', 'how much?');
 
     const contents = lastCall().contents as { role: string; text: string }[];
@@ -195,7 +195,7 @@ describe('ChatService + playground (e2e)', () => {
   });
 
   it('saves both messages, with retrieval metadata on the reply', async () => {
-    openai.textReply = 'Yes!';
+    openai.setReply('Yes!');
     const reply = await send('s-meta', 'blue panjabi');
     expect(reply.debug?.timings.totalMs).toBeGreaterThanOrEqual(0);
 
@@ -237,7 +237,7 @@ describe('ChatService + playground (e2e)', () => {
   });
 
   it('replies with the bilingual fallback when OpenAI fails', async () => {
-    openai.textError = new Error('boom');
+    openai.jsonError = new Error('boom');
     const reply = await send('s-fail', 'blue panjabi');
     expect(reply.text).toBe(FALLBACK_REPLY);
     expect(reply.text).toContain('দুঃখিত');
@@ -278,7 +278,7 @@ describe('ChatService + playground (e2e)', () => {
     });
 
     it('runs the pipeline and returns reply + debug, then serves history', async () => {
-      openai.textReply = 'Hello from the bot';
+      openai.setReply('Hello from the bot');
       const res = await http()
         .post(`/api/stores/${storeId}/playground/chat`)
         .set(auth())

@@ -244,6 +244,8 @@ export const orderItems = pgTable(
     productName: text('product_name').notNull(),
     unitPrice: numeric('unit_price', { precision: 12, scale: 2 }).notNull(),
     quantity: integer('quantity').notNull(),
+    size: text('size'),
+    color: text('color'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
