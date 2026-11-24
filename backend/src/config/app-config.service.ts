@@ -15,6 +15,10 @@ export class AppConfigService {
     return this.config.get('PORT', { infer: true });
   }
 
+  get frontendUrl(): string {
+    return this.config.get('FRONTEND_URL', { infer: true });
+  }
+
   get databaseUrl(): string {
     return this.config.get('DATABASE_URL', { infer: true });
   }

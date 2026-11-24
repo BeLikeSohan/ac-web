@@ -5,6 +5,8 @@ export const envSchema = z.object({
     .enum(['development', 'test', 'production'])
     .default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+  // Browser origin allowed by CORS (the React dashboard).
+  FRONTEND_URL: z.url().default('http://localhost:5173'),
   DATABASE_URL: z.string().min(1),
   TEST_DATABASE_URL: z.string().min(1),
   JWT_SECRET: z.string().min(16, 'must be at least 16 characters'),

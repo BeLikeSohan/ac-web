@@ -9,7 +9,8 @@ async function bootstrap() {
   app.setGlobalPrefix('api', { exclude: ['health'] });
   app.enableShutdownHooks();
 
-  const { port } = app.get(AppConfigService);
+  const { port, frontendUrl } = app.get(AppConfigService);
+  app.enableCors({ origin: frontendUrl });
   await app.listen(port);
 }
 void bootstrap();

@@ -42,4 +42,11 @@ describe('validateEnv', () => {
       validateEnv({ ...valid, SEARCH_MIN_SIMILARITY: '1.5' }),
     ).toThrow(/SEARCH_MIN_SIMILARITY/);
   });
+
+  it('defaults FRONTEND_URL and rejects a non-URL', () => {
+    expect(validateEnv(valid).FRONTEND_URL).toBe('http://localhost:5173');
+    expect(() => validateEnv({ ...valid, FRONTEND_URL: 'nope' })).toThrow(
+      /FRONTEND_URL/,
+    );
+  });
 });
