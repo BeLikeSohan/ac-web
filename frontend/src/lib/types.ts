@@ -159,3 +159,31 @@ export interface PlaygroundReply {
   debug: PlaygroundDebug | null;
   draft: OrderDraft | null;
 }
+
+export interface AnalyticsSummary {
+  from: string;
+  to: string;
+  timezone: string;
+  sales: {
+    totalOrders: number;
+    revenue: number;
+    averageOrderValue: number;
+    ordersByDay: { date: string; orders: number; revenue: number }[];
+    topProducts: { productId: string; name: string; quantity: number; revenue: number }[];
+  };
+  inventory: {
+    lowStock: { productId: string; name: string; sku: string; stockQuantity: number }[];
+    outOfStockCount: number;
+    totalProducts: number;
+  };
+  bot: {
+    conversations: number;
+    customerMessages: number;
+    /** 0..1, null when there were no conversations. */
+    conversionRate: number | null;
+    avgResponseMs: number | null;
+    p95ResponseMs: number | null;
+    /** 0..1, null when the bot sent no replies. */
+    fallbackRate: number | null;
+  };
+}

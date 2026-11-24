@@ -1,12 +1,13 @@
 import { ArrowDown, ArrowUp, ImageOff, Pencil, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Spinner } from '../components/Spinner';
 import { StockAdjust } from '../components/StockAdjust';
 import { useStore } from '../context/StoreContext';
 import { useToast } from '../context/ToastContext';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
-import { useCategories, useDeleteProduct, useProducts, useReindex, type ProductQuery } from '../hooks/useProducts';
+import { useCategories, useProduct, useDeleteProduct, useProducts, useReindex, type ProductQuery } from '../hooks/useProducts';
 import type { Product, ProductSort } from '../lib/types';
 import { ProductDrawer } from './ProductDrawer';
 
@@ -41,6 +42,17 @@ function ProductsView({ storeId, currency }: { storeId: string; currency: string
   const [filters, setFilters] = useState({ category: '', inStock: '' as ProductQuery['inStock'], sort: 'updated' as ProductSort, order: 'desc' as 'asc' | 'desc', page: 1 });
   const [drawer, setDrawer] = useState<{ product?: Product } | null>(null);
   const [toDelete, setToDelete] = useState<Product | null>(null);
+
+  // Deep link from the Overview low-stock table: /app/products?edit=<productId>.
+  const [params, setParams] = useSearchParams();
+  const editId = params.get('edit');
+  const linked = useProduct(storeId, editId);
+  useEffect(() => {
+    if (!editId || linked.isPending) return;
+    if (linked.data) setDrawer({ product: linked.data });
+    else toast.error('That product could not be found.');
+    setParams({}, { replace: true });
+  }, [editId, linked.isPending, linked.data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // A new search term goes back to page 1.
   useEffect(() => setFilters((f) => (f.page === 1 ? f : { ...f, page: 1 })), [q]);

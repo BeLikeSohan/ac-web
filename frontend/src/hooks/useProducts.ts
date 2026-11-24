@@ -36,6 +36,15 @@ export function useProducts(storeId: string, query: ProductQuery) {
   });
 }
 
+export function useProduct(storeId: string, productId: string | null) {
+  return useQuery({
+    queryKey: ['products', storeId, 'detail', productId],
+    queryFn: () => api<Product>(`${base(storeId)}/${productId}`),
+    enabled: !!productId,
+    retry: false,
+  });
+}
+
 export function useCategories(storeId: string) {
   return useQuery({
     queryKey: ['products', storeId, 'categories'],

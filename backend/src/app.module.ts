@@ -7,6 +7,7 @@ import { AppConfigModule } from './config/app-config.module';
 import { AppConfigService } from './config/app-config.service';
 import { CoreModule } from './core/core.module';
 import { DbModule } from './db/db.module';
+import { AnalyticsModule } from './modules/analytics/analytics.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { ConversationsModule } from './modules/conversations/conversations.module';
 import { HealthModule } from './modules/health/health.module';
@@ -38,6 +39,7 @@ import { StoresModule } from './modules/stores/stores.module';
     ProductsModule,
     OrdersModule,
     ConversationsModule,
+    AnalyticsModule,
     CoreModule,
     SearchModule,
     PlaygroundModule,

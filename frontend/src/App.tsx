@@ -1,4 +1,3 @@
-import { LayoutDashboard } from 'lucide-react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { AppLayout } from './components/AppLayout';
 import { ProtectedRoute } from './components/ProtectedRoute';
@@ -6,7 +5,7 @@ import { StoreProvider } from './context/StoreContext';
 import { ConversationsPage } from './pages/ConversationsPage';
 import { LoginPage } from './pages/LoginPage';
 import { OrdersPage } from './pages/OrdersPage';
-import { PlaceholderPage } from './pages/PlaceholderPage';
+import { OverviewPage } from './pages/OverviewPage';
 import { PlaygroundPage } from './pages/PlaygroundPage';
 import { ProductsPage } from './pages/ProductsPage';
 import { SettingsPage } from './pages/SettingsPage';
@@ -27,7 +26,7 @@ export function App() {
             </StoreProvider>
           }
         >
-          <Route index element={<PlaceholderPage title="Overview" description="Sales and chat activity at a glance." icon={LayoutDashboard} />} />
+          <Route index element={<OverviewPage />} />
           <Route path="products" element={<ProductsPage />} />
           <Route path="orders" element={<OrdersPage />} />
           <Route path="conversations" element={<ConversationsPage />} />
