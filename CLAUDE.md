@@ -6,7 +6,7 @@ AstroCommerce is a multi-tenant, self-hostable AI assistant for small social-com
 - Monorepo: /backend, /frontend, docker-compose.yml at the root.
 - Backend: NestJS 10+ on Node.js 20 (default Express adapter), TypeScript (strict). @nestjs/config for env, zod DTOs via nestjs-zod with a global ZodValidationPipe, nestjs-pino for logging.
 - Database: PostgreSQL 16 with pgvector (Docker image pgvector/pgvector:pg16). ORM: Drizzle ORM + drizzle-kit migrations, `pg` driver.
-- AI: Google Gen AI SDK (`@google/genai`). Chat/vision model: `gemini-2.5-flash`. Embedding model: `gemini-embedding-001` with outputDimensionality = 768. Vector column: vector(768), cosine distance (`<=>`), HNSW index with vector_cosine_ops.
+- AI: Google Gen AI SDK (`@google/genai`). Chat/vision model: `gemini-3.1-flash-lite`. Embedding model: `gemini-embedding-001` with outputDimensionality = 768. Vector column: vector(768), cosine distance (`<=>`), HNSW index with vector_cosine_ops.
 - Auth: JWT via @nestjs/jwt + bcrypt, enforced by a global guard.
 - Tests: backend uses Jest + supertest + @nestjs/testing (the Nest default); frontend uses Vitest + React Testing Library. Backend tests run against a separate database `astro_test`.
 - Frontend: React 18 + Vite + TypeScript, Tailwind CSS, React Router, TanStack Query.

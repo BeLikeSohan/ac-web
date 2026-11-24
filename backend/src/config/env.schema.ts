@@ -11,7 +11,7 @@ export const envSchema = z.object({
   // Optional so the app boots (and tests run) without a key; Gemini calls then fail clearly.
   GEMINI_API_KEY: z.string().optional(),
   GEMINI_TIMEOUT_MS: z.coerce.number().int().min(100).default(8000),
-  GEMINI_CHAT_MODEL: z.string().min(1).default('gemini-2.5-flash'),
+  GEMINI_CHAT_MODEL: z.string().min(1).default('gemini-3.1-flash-lite'),
   GEMINI_EMBEDDING_MODEL: z.string().min(1).default('gemini-embedding-001'),
   GEMINI_EMBEDDING_DIMENSIONS: z.coerce.number().int().min(1).default(768),
 });
