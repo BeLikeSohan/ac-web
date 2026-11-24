@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
-import { GeminiService } from './gemini.service';
+import { OpenAiService } from './openai.service';
 
 @Module({
-  providers: [GeminiService],
-  exports: [GeminiService],
+  providers: [OpenAiService],
+  exports: [OpenAiService],
 })
 export class AiModule {}

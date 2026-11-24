@@ -73,7 +73,7 @@ export interface ProductView {
   attributes: Record<string, unknown> | null;
   image_url: string | null;
   is_active: boolean;
-  /** 'pending' = no embedding yet (Gemini was down); POST .../reindex fills it. */
+  /** 'pending' = no embedding yet (OpenAI was down); POST .../reindex fills it. */
   embedding_status: 'ready' | 'pending';
   created_at: Date;
   updated_at: Date;
@@ -202,7 +202,7 @@ export class ProductsService {
     } catch (err) {
       throw this.mapWriteError(err);
     }
-    // Gemini trouble never fails the create: the product is saved with status 'pending'.
+    // OpenAI trouble never fails the create: the product is saved with status 'pending'.
     const embedded = await this.embeddings.embedProduct(storeId, row);
     return toProductView(row, embedded);
   }

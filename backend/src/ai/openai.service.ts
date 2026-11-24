@@ -1,31 +1,29 @@
 import { Injectable, Logger, NotImplementedException } from '@nestjs/common';
-import { type Content, GoogleGenAI } from '@google/genai';
+import OpenAI from 'openai';
 import { z } from 'zod';
 import { AppConfigService } from '../config/app-config.service';
 
-export type EmbeddingTaskType = 'RETRIEVAL_DOCUMENT' | 'RETRIEVAL_QUERY';
-
-export interface GeminiMessage {
-  role: 'user' | 'model';
+export interface OpenAiMessage {
+  role: 'user' | 'assistant';
   text: string;
 }
 /** A plain string is a single user message. */
-export type GeminiContents = string | GeminiMessage[];
+export type OpenAiContents = string | OpenAiMessage[];
 
 export interface GenerateTextInput {
   system: string;
-  contents: GeminiContents;
+  contents: OpenAiContents;
 }
 
 export interface GenerateJsonInput<T> extends GenerateTextInput {
-  /** JSON schema sent to Gemini to shape the reply. */
+  /** JSON schema sent to OpenAI (structured outputs) to shape the reply. */
   responseSchema: Record<string, unknown>;
   /** Validates the parsed reply; LLM output is never trusted as-is. */
   zodSchema: z.ZodType<T>;
 }
 
-export class GeminiError extends Error {}
-export class GeminiTimeoutError extends GeminiError {}
+export class OpenAiError extends Error {}
+export class OpenAiTimeoutError extends OpenAiError {}
 
 /** Max texts per embedContent request. */
 export const EMBED_BATCH_SIZE = 100;
@@ -33,9 +31,9 @@ export const MAX_RETRIES = 2;
 const BACKOFF_BASE_MS = 500;
 
 /** 429, 5xx, timeouts and network failures are worth retrying; other 4xx and bad output are not. */
-export function isRetryableGeminiError(err: unknown): boolean {
-  if (err instanceof GeminiTimeoutError) return true;
-  if (err instanceof GeminiError) return false;
+export function isRetryableOpenAiError(err: unknown): boolean {
+  if (err instanceof OpenAiTimeoutError) return true;
+  if (err instanceof OpenAiError) return false;
   const status = (err as { status?: unknown } | null)?.status;
   if (typeof status === 'number') return status === 429 || status >= 500;
   // fetch() network failures surface as TypeError("fetch failed").
@@ -43,38 +41,36 @@ export function isRetryableGeminiError(err: unknown): boolean {
 }
 
 /**
- * The only code that talks to Gemini. Every call has a timeout, up to MAX_RETRIES
+ * The only code that talks to OpenAI. Every call has a timeout, up to MAX_RETRIES
  * retries with exponential backoff, and logs model + duration (never the API key).
  */
 @Injectable()
-export class GeminiService {
-  private readonly logger = new Logger(GeminiService.name);
-  private client?: GoogleGenAI;
+export class OpenAiService {
+  private readonly logger = new Logger(OpenAiService.name);
+  private client?: OpenAI;
 
   constructor(private readonly config: AppConfigService) {}
 
-  async embedTexts(
-    texts: string[],
-    taskType: EmbeddingTaskType,
-  ): Promise<number[][]> {
-    const model = this.config.geminiEmbeddingModel;
-    const dims = this.config.geminiEmbeddingDimensions;
+  async embedTexts(texts: string[]): Promise<number[][]> {
+    const model = this.config.openaiEmbeddingModel;
+    const dims = this.config.openaiEmbeddingDimensions;
     const out: number[][] = [];
     for (let i = 0; i < texts.length; i += EMBED_BATCH_SIZE) {
       const batch = texts.slice(i, i + EMBED_BATCH_SIZE);
       const res = await this.call('embed', model, (signal) =>
-        this.getClient().models.embedContent({
-          model,
-          contents: batch,
-          config: { taskType, outputDimensionality: dims, abortSignal: signal },
-        }),
+        this.getClient().embeddings.create(
+          { model, input: batch, dimensions: dims },
+          { signal },
+        ),
       );
-      const vectors = (res.embeddings ?? []).map((e) => e.values ?? []);
+      const vectors = [...res.data]
+        .sort((x, y) => x.index - y.index)
+        .map((e) => e.embedding);
       if (
         vectors.length !== batch.length ||
         vectors.some((v) => v.length !== dims)
       ) {
-        throw new GeminiError(
+        throw new OpenAiError(
           `Embedding response did not match request (${batch.length} x ${dims})`,
         );
       }
@@ -84,41 +80,47 @@ export class GeminiService {
   }
 
   async generateText(input: GenerateTextInput): Promise<string> {
-    const model = this.config.geminiChatModel;
+    const model = this.config.openaiChatModel;
     const res = await this.call('generateText', model, (signal) =>
-      this.getClient().models.generateContent({
-        model,
-        contents: toContents(input.contents),
-        config: this.generationConfig(input.system, signal),
-      }),
+      this.getClient().chat.completions.create(
+        { model, messages: toMessages(input) },
+        { signal },
+      ),
     );
-    if (!res.text) throw new GeminiError('Gemini returned an empty reply');
-    return res.text;
+    const text = res.choices[0]?.message?.content;
+    if (!text) throw new OpenAiError('OpenAI returned an empty reply');
+    return text;
   }
 
   async generateJson<T>(input: GenerateJsonInput<T>): Promise<T> {
-    const model = this.config.geminiChatModel;
+    const model = this.config.openaiChatModel;
     const res = await this.call('generateJson', model, (signal) =>
-      this.getClient().models.generateContent({
-        model,
-        contents: toContents(input.contents),
-        config: {
-          ...this.generationConfig(input.system, signal),
-          responseMimeType: 'application/json',
-          responseJsonSchema: input.responseSchema,
+      this.getClient().chat.completions.create(
+        {
+          model,
+          messages: toMessages(input),
+          response_format: {
+            type: 'json_schema',
+            json_schema: {
+              name: 'reply',
+              strict: true,
+              schema: input.responseSchema,
+            },
+          },
         },
-      }),
+        { signal },
+      ),
     );
     let parsed: unknown;
     try {
-      parsed = JSON.parse(res.text ?? '');
+      parsed = JSON.parse(res.choices[0]?.message?.content ?? '');
     } catch {
-      throw new GeminiError('Gemini returned invalid JSON');
+      throw new OpenAiError('OpenAI returned invalid JSON');
     }
     const checked = input.zodSchema.safeParse(parsed);
     if (!checked.success) {
-      throw new GeminiError(
-        `Gemini JSON failed validation: ${checked.error.message}`,
+      throw new OpenAiError(
+        `OpenAI JSON failed validation: ${checked.error.message}`,
       );
     }
     return checked.data;
@@ -131,19 +133,11 @@ export class GeminiService {
     );
   }
 
-  private generationConfig(system: string, signal: AbortSignal) {
-    return {
-      systemInstruction: system,
-      abortSignal: signal,
-      // Thinking costs seconds; chat replies must fit the 2.5 s target.
-      thinkingConfig: { thinkingBudget: 0 },
-    };
-  }
-
-  protected getClient(): GoogleGenAI {
-    const apiKey = this.config.geminiApiKey;
-    if (!apiKey) throw new GeminiError('GEMINI_API_KEY is not set');
-    this.client ??= new GoogleGenAI({ apiKey });
+  protected getClient(): OpenAI {
+    const apiKey = this.config.openaiApiKey;
+    if (!apiKey) throw new OpenAiError('OPENAI_API_KEY is not set');
+    // The SDK's own retries are off: call() owns retry + timeout.
+    this.client ??= new OpenAI({ apiKey, maxRetries: 0 });
     return this.client;
   }
 
@@ -157,7 +151,7 @@ export class GeminiService {
     model: string,
     fn: (signal: AbortSignal) => Promise<T>,
   ): Promise<T> {
-    const timeoutMs = this.config.geminiTimeoutMs;
+    const timeoutMs = this.config.openaiTimeoutMs;
     for (let attempt = 0; ; attempt++) {
       const started = Date.now();
       const controller = new AbortController();
@@ -167,7 +161,7 @@ export class GeminiService {
           timer = setTimeout(() => {
             controller.abort();
             reject(
-              new GeminiTimeoutError(`Gemini timed out after ${timeoutMs} ms`),
+              new OpenAiTimeoutError(`OpenAI timed out after ${timeoutMs} ms`),
             );
           }, timeoutMs);
         });
@@ -181,7 +175,7 @@ export class GeminiService {
       } catch (err) {
         const ms = Date.now() - started;
         const reason = err instanceof Error ? err.message : String(err);
-        if (attempt >= MAX_RETRIES || !isRetryableGeminiError(err)) {
+        if (attempt >= MAX_RETRIES || !isRetryableOpenAiError(err)) {
           this.logger.warn(
             `${op} model=${model} failed after ${attempt + 1} attempt(s), ms=${ms}: ${reason}`,
           );
@@ -199,7 +193,10 @@ export class GeminiService {
   }
 }
 
-function toContents(contents: GeminiContents): string | Content[] {
-  if (typeof contents === 'string') return contents;
-  return contents.map((m) => ({ role: m.role, parts: [{ text: m.text }] }));
+function toMessages(input: GenerateTextInput) {
+  const turns =
+    typeof input.contents === 'string'
+      ? [{ role: 'user' as const, content: input.contents }]
+      : input.contents.map((m) => ({ role: m.role, content: m.text }));
+  return [{ role: 'system' as const, content: input.system }, ...turns];
 }

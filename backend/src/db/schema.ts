@@ -15,7 +15,7 @@ import {
   vector,
 } from 'drizzle-orm/pg-core';
 
-/** Embedding size for gemini-embedding-001 (outputDimensionality). */
+/** Embedding size for text-embedding-3-small (dimensions). */
 export const EMBEDDING_DIMENSIONS = 768;
 
 export const channelEnum = pgEnum('channel', [

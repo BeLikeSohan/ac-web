@@ -3,7 +3,7 @@ import { bootstrap, parseArgs } from './search-common';
 
 /**
  * npm run chat:try -- "message" [--session=abc] [--store=slug]
- * Runs the chat pipeline for the demo store with the real Gemini API.
+ * Runs the chat pipeline for the demo store with the real OpenAI API.
  * Reuse the same --session to continue a conversation.
  */
 async function main(): Promise<void> {

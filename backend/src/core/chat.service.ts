@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { and, desc, eq, sql } from 'drizzle-orm';
-import { GeminiMessage, GeminiService } from '../ai/gemini.service';
+import { OpenAiMessage, OpenAiService } from '../ai/openai.service';
 import {
   buildSystemPrompt,
   FALLBACK_REPLY,
@@ -24,7 +24,7 @@ export class ChatService {
   constructor(
     @Inject(DRIZZLE) private readonly db: Database,
     private readonly retrieval: RetrievalService,
-    private readonly gemini: GeminiService,
+    private readonly openai: OpenAiService,
   ) {}
 
   async handleIncomingMessage(msg: IncomingMessage): Promise<OutgoingReply> {
@@ -89,9 +89,9 @@ export class ChatService {
 
       const llmStart = Date.now();
       const reply = (
-        await this.gemini.generateText({
+        await this.openai.generateText({
           system: buildSystemPrompt(store, retrieved),
-          contents: toGeminiContents(history),
+          contents: toChatMessages(history),
         })
       ).trim();
       const timings = {
@@ -281,18 +281,18 @@ function readLastProductIds(stateData: Record<string, unknown>): string[] {
 }
 
 /**
- * Customer turns are wrapped in tags; assistant turns stay as they are. Gemini needs the
+ * Customer turns are wrapped in tags; assistant turns stay as they are. Keep the
  * conversation to start with a user turn, so a leading assistant turn (cut off by the
  * history limit) is dropped.
  */
-function toGeminiContents(
+function toChatMessages(
   history: { role: 'customer' | 'assistant'; content: string }[],
-): GeminiMessage[] {
-  const out: GeminiMessage[] = history.map((m) =>
+): OpenAiMessage[] {
+  const out: OpenAiMessage[] = history.map((m) =>
     m.role === 'customer'
       ? { role: 'user', text: wrapCustomerText(m.content) }
-      : { role: 'model', text: m.content },
+      : { role: 'assistant', text: m.content },
   );
-  while (out.length > 0 && out[0].role === 'model') out.shift();
+  while (out.length > 0 && out[0].role === 'assistant') out.shift();
   return out;
 }

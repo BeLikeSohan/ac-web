@@ -28,24 +28,24 @@ export class AppConfigService {
   }
 
   /** Empty string counts as unset. */
-  get geminiApiKey(): string | undefined {
-    return this.config.get('GEMINI_API_KEY', { infer: true }) || undefined;
+  get openaiApiKey(): string | undefined {
+    return this.config.get('OPENAI_API_KEY', { infer: true }) || undefined;
   }
 
-  get geminiTimeoutMs(): number {
-    return this.config.get('GEMINI_TIMEOUT_MS', { infer: true });
+  get openaiTimeoutMs(): number {
+    return this.config.get('OPENAI_TIMEOUT_MS', { infer: true });
   }
 
-  get geminiChatModel(): string {
-    return this.config.get('GEMINI_CHAT_MODEL', { infer: true });
+  get openaiChatModel(): string {
+    return this.config.get('OPENAI_CHAT_MODEL', { infer: true });
   }
 
-  get geminiEmbeddingModel(): string {
-    return this.config.get('GEMINI_EMBEDDING_MODEL', { infer: true });
+  get openaiEmbeddingModel(): string {
+    return this.config.get('OPENAI_EMBEDDING_MODEL', { infer: true });
   }
 
-  get geminiEmbeddingDimensions(): number {
-    return this.config.get('GEMINI_EMBEDDING_DIMENSIONS', { infer: true });
+  get openaiEmbeddingDimensions(): number {
+    return this.config.get('OPENAI_EMBEDDING_DIMENSIONS', { infer: true });
   }
 
   get searchMinSimilarity(): number {

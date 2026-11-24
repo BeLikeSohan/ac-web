@@ -10,7 +10,7 @@ export const CUSTOMER_TAG = 'customer_message';
 export const PRODUCT_DATA_EMPTY =
   "(no matching products were found in this store's catalog)";
 
-/** Fixed reply when Gemini is unavailable. */
+/** Fixed reply when OpenAI is unavailable. */
 export const FALLBACK_REPLY =
   "Sorry, I'm having trouble right now. Please try again in a moment. / দুঃখিত, একটু পরে আবার চেষ্টা করুন।";
 

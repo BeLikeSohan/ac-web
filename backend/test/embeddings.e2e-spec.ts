@@ -1,16 +1,16 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import { GeminiService } from '../src/ai/gemini.service';
+import { OpenAiService } from '../src/ai/openai.service';
 import { AppModule } from '../src/app.module';
 import { buildEmbeddingText } from '../src/modules/products/embedding.util';
 import { createTestDb, truncateAll } from './helpers/db';
-import { FakeGeminiService } from './helpers/fake-gemini.service';
+import { FakeOpenAiService } from './helpers/fake-openai.service';
 
 /** TC-02: product embeddings. */
 describe('Product embeddings (e2e)', () => {
   const testDb = createTestDb();
-  const gemini = new FakeGeminiService();
+  const openai = new FakeOpenAiService();
   let app: INestApplication;
   let token: string;
   let storeId: string;
@@ -34,8 +34,8 @@ describe('Product embeddings (e2e)', () => {
   beforeAll(async () => {
     await truncateAll(testDb.pool);
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
-      .overrideProvider(GeminiService)
-      .useValue(gemini)
+      .overrideProvider(OpenAiService)
+      .useValue(openai)
       .compile();
     app = moduleRef.createNestApplication();
     app.setGlobalPrefix('api', { exclude: ['health'] });
@@ -57,7 +57,7 @@ describe('Product embeddings (e2e)', () => {
     otherStoreId = await mk('Other Store');
   });
 
-  beforeEach(() => gemini.reset());
+  beforeEach(() => openai.reset());
 
   afterAll(async () => {
     await app.close();
@@ -88,7 +88,6 @@ describe('Product embeddings (e2e)', () => {
     );
     expect(row.embedding_text).toContain('পাঞ্জাবি');
     expect(row.embedding_updated_at).not.toBeNull();
-    expect(gemini.embedCalls[0].taskType).toBe('RETRIEVAL_DOCUMENT');
   });
 
   it('updating the description re-embeds (new text + timestamp); price/stock do not', async () => {
@@ -98,7 +97,7 @@ describe('Product embeddings (e2e)', () => {
       sku: 'E-2',
     });
     const before = await dbRow(id);
-    gemini.reset();
+    openai.reset();
 
     await http()
       .patch(`${base()}/${id}`)
@@ -110,7 +109,7 @@ describe('Product embeddings (e2e)', () => {
       .set(auth())
       .send({ adjust: 5 })
       .expect(200);
-    expect(gemini.embedCalls).toHaveLength(0);
+    expect(openai.embedCalls).toHaveLength(0);
     const unchanged = await dbRow(id);
     expect(unchanged.embedding_text).toBe(before.embedding_text);
     expect(unchanged.embedding_updated_at).toEqual(before.embedding_updated_at);
@@ -122,7 +121,7 @@ describe('Product embeddings (e2e)', () => {
       .send({ description: 'Breathable summer linen' })
       .expect(200);
     expect(res.body.embedding_status).toBe('ready');
-    expect(gemini.embedCalls).toHaveLength(1);
+    expect(openai.embedCalls).toHaveLength(1);
     const after = await dbRow(id);
     expect(after.embedding_text).toContain('Breathable summer linen');
     expect(after.embedding_text).not.toBe(before.embedding_text);
@@ -131,8 +130,8 @@ describe('Product embeddings (e2e)', () => {
     );
   });
 
-  it('Gemini failure on create still saves the product as pending', async () => {
-    gemini.embedError = new Error('gemini down');
+  it('OpenAI failure on create still saves the product as pending', async () => {
+    openai.embedError = new Error('openai down');
     const body = await create({ name: 'Offline Item', price: 100, sku: 'E-3' });
     expect(body.embedding_status).toBe('pending');
     expect((await dbRow(body.id)).missing).toBe(true);
@@ -144,9 +143,9 @@ describe('Product embeddings (e2e)', () => {
     expect(got.body.embedding_status).toBe('pending');
   });
 
-  it('Gemini failure on update clears the stale embedding and reports pending', async () => {
+  it('OpenAI failure on update clears the stale embedding and reports pending', async () => {
     const { id } = await create({ name: 'Will Fail', price: 100, sku: 'E-4' });
-    gemini.embedError = new Error('gemini down');
+    openai.embedError = new Error('openai down');
     const res = await http()
       .patch(`${base()}/${id}`)
       .set(auth())
@@ -171,7 +170,7 @@ describe('Product embeddings (e2e)', () => {
       [staleId],
     );
     // Another store's pending product must be left alone.
-    gemini.embedError = new Error('down');
+    openai.embedError = new Error('down');
     const other = (
       await http()
         .post(`/api/stores/${otherStoreId}/products`)
@@ -179,7 +178,7 @@ describe('Product embeddings (e2e)', () => {
         .send({ name: 'Other Pending', price: 5, sku: 'O-1' })
         .expect(201)
     ).body;
-    gemini.reset();
+    openai.reset();
 
     const res = await http().post(`${base()}/reindex`).set(auth()).expect(200);
     const { rows } = await testDb.pool.query(
@@ -202,17 +201,17 @@ describe('Product embeddings (e2e)', () => {
     expect((await dbRow(other.id)).missing).toBe(true);
 
     // A second run has nothing to do.
-    gemini.reset();
+    openai.reset();
     const again = await http()
       .post(`${base()}/reindex`)
       .set(auth())
       .expect(200);
     expect(again.body).toMatchObject({ reindexed: 0, failed: 0 });
-    expect(gemini.embedCalls).toHaveLength(0);
+    expect(openai.embedCalls).toHaveLength(0);
   });
 
   it('reindex reports failures instead of throwing', async () => {
-    gemini.embedError = new Error('down');
+    openai.embedError = new Error('down');
     const body = await create({ name: 'Needs Reindex', price: 1, sku: 'E-6' });
     expect(body.embedding_status).toBe('pending');
     const res = await http().post(`${base()}/reindex`).set(auth()).expect(200);

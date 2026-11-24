@@ -8,12 +8,12 @@ export const envSchema = z.object({
   DATABASE_URL: z.string().min(1),
   TEST_DATABASE_URL: z.string().min(1),
   JWT_SECRET: z.string().min(16, 'must be at least 16 characters'),
-  // Optional so the app boots (and tests run) without a key; Gemini calls then fail clearly.
-  GEMINI_API_KEY: z.string().optional(),
-  GEMINI_TIMEOUT_MS: z.coerce.number().int().min(100).default(8000),
-  GEMINI_CHAT_MODEL: z.string().min(1).default('gemini-3.1-flash-lite'),
-  GEMINI_EMBEDDING_MODEL: z.string().min(1).default('gemini-embedding-001'),
-  GEMINI_EMBEDDING_DIMENSIONS: z.coerce.number().int().min(1).default(768),
+  // Optional so the app boots (and tests run) without a key; OpenAI calls then fail clearly.
+  OPENAI_API_KEY: z.string().optional(),
+  OPENAI_TIMEOUT_MS: z.coerce.number().int().min(100).default(8000),
+  OPENAI_CHAT_MODEL: z.string().min(1).default('gpt-4.1-mini'),
+  OPENAI_EMBEDDING_MODEL: z.string().min(1).default('text-embedding-3-small'),
+  OPENAI_EMBEDDING_DIMENSIONS: z.coerce.number().int().min(1).default(768),
   // Cosine similarity (0..1) below which a vector match is dropped. Tune with `npm run search:eval`.
   SEARCH_MIN_SIMILARITY: z.coerce.number().min(0).max(1).default(0.55),
 });

@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { and, asc, eq, sql } from 'drizzle-orm';
-import { EMBED_BATCH_SIZE, GeminiService } from '../../ai/gemini.service';
+import { EMBED_BATCH_SIZE, OpenAiService } from '../../ai/openai.service';
 import { Database, DRIZZLE } from '../../db/db.module';
 import { products, stores } from '../../db/schema';
 import { buildEmbeddingText, EmbeddableProduct } from './embedding.util';
@@ -12,7 +12,7 @@ export interface ReindexResult {
   reindexed: number;
   /** Already up to date. */
   skipped: number;
-  /** Gemini failed; these stay pending. */
+  /** OpenAI failed; these stay pending. */
   failed: number;
 }
 
@@ -23,11 +23,11 @@ export class ProductEmbeddingService {
 
   constructor(
     @Inject(DRIZZLE) private readonly db: Database,
-    private readonly gemini: GeminiService,
+    private readonly openai: OpenAiService,
   ) {}
 
   /**
-   * Embeds one product and saves it. Never throws: on a Gemini failure the product
+   * Embeds one product and saves it. Never throws: on an OpenAI failure the product
    * keeps no (or no stale) embedding and the caller reports `pending`.
    */
   async embedProduct(
@@ -36,10 +36,7 @@ export class ProductEmbeddingService {
   ): Promise<boolean> {
     const text = buildEmbeddingText(product);
     try {
-      const [vector] = await this.gemini.embedTexts(
-        [text],
-        'RETRIEVAL_DOCUMENT',
-      );
+      const [vector] = await this.openai.embedTexts([text]);
       await this.save(storeId, product.id, text, vector);
       return true;
     } catch (err) {
@@ -92,10 +89,7 @@ export class ProductEmbeddingService {
     for (let i = 0; i < stale.length; i += EMBED_BATCH_SIZE) {
       const batch = stale.slice(i, i + EMBED_BATCH_SIZE);
       try {
-        const vectors = await this.gemini.embedTexts(
-          batch.map((b) => b.text),
-          'RETRIEVAL_DOCUMENT',
-        );
+        const vectors = await this.openai.embedTexts(batch.map((b) => b.text));
         for (const [j, row] of batch.entries()) {
           await this.save(storeId, row.id, row.text, vectors[j]);
         }

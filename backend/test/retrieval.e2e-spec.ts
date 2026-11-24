@@ -1,11 +1,11 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import { GeminiService } from '../src/ai/gemini.service';
+import { OpenAiService } from '../src/ai/openai.service';
 import { AppModule } from '../src/app.module';
 import { RetrievalService } from '../src/core/retrieval.service';
 import { createTestDb, truncateAll } from './helpers/db';
-import { FAKE_DIMS } from './helpers/fake-gemini.service';
+import { FAKE_DIMS } from './helpers/fake-openai.service';
 
 /** Unit vector at `angle` radians from the first axis, so cosine similarity to axis 0 is cos(angle). */
 function vec(angle: number): number[] {
@@ -67,7 +67,7 @@ describe('RetrievalService (e2e)', () => {
   beforeAll(async () => {
     await truncateAll(testDb.pool);
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
-      .overrideProvider(GeminiService)
+      .overrideProvider(OpenAiService)
       .useValue({ embedTexts })
       .compile();
     app = moduleRef.createNestApplication();
@@ -126,11 +126,11 @@ describe('RetrievalService (e2e)', () => {
     await testDb.pool.end();
   });
 
-  it('embeds the query as RETRIEVAL_QUERY and orders results by similarity', async () => {
+  it('embeds the query and orders results by similarity', async () => {
     const results = await retrieval.searchProducts(storeId, 'something', {
       minSimilarity: 0,
     });
-    expect(embedTexts).toHaveBeenCalledWith(['something'], 'RETRIEVAL_QUERY');
+    expect(embedTexts).toHaveBeenCalledWith(['something']);
     expect(results.map((r) => r.sku)).toEqual(['NEAR-1', 'MID-2', 'FAR-3']);
     expect(results[0].similarity).toBeCloseTo(Math.cos(0.2), 4);
     expect(results[1].similarity).toBeCloseTo(Math.cos(0.8), 4);
@@ -246,7 +246,7 @@ describe('RetrievalService (e2e)', () => {
     expect(fromOther.map((r) => r.sku)).toEqual(['OTHER-1']);
   });
 
-  it('returns nothing for a blank query without calling Gemini', async () => {
+  it('returns nothing for a blank query without calling OpenAI', async () => {
     expect(await retrieval.searchProducts(storeId, '   ')).toEqual([]);
     expect(embedTexts).not.toHaveBeenCalled();
   });

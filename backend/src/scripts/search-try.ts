@@ -3,7 +3,7 @@ import { bootstrap, numberFlag, parseArgs } from './search-common';
 
 /**
  * npm run search:try -- "query text" [--k=5] [--min=0.55] [--store=slug] [--in-stock]
- * Prints the top results with similarity. Uses the real Gemini API.
+ * Prints the top results with similarity. Uses the real OpenAI API.
  */
 async function main(): Promise<void> {
   const { positional, flags } = parseArgs(process.argv.slice(2));

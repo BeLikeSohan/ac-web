@@ -1,10 +1,9 @@
 import { createHash } from 'crypto';
 import { NotImplementedException } from '@nestjs/common';
 import type {
-  EmbeddingTaskType,
   GenerateJsonInput,
   GenerateTextInput,
-} from '../../src/ai/gemini.service';
+} from '../../src/ai/openai.service';
 
 export const FAKE_DIMS = 768;
 
@@ -22,24 +21,21 @@ export function fakeEmbedding(text: string, dims = FAKE_DIMS): number[] {
 }
 
 /**
- * Drop-in for GeminiService via overrideProvider(GeminiService).useValue(new FakeGeminiService()).
+ * Drop-in for OpenAiService via overrideProvider(OpenAiService).useValue(new FakeOpenAiService()).
  * Never touches the network.
  */
-export class FakeGeminiService {
+export class FakeOpenAiService {
   /** When set, embedTexts rejects with it (simulates an outage). */
   embedError: Error | null = null;
-  readonly embedCalls: { texts: string[]; taskType: EmbeddingTaskType }[] = [];
+  readonly embedCalls: { texts: string[] }[] = [];
   /** When set, generateText rejects with it (simulates an outage). */
   textError: Error | null = null;
   readonly textCalls: GenerateTextInput[] = [];
   textReply = 'fake reply';
   jsonReply: unknown = {};
 
-  embedTexts(
-    texts: string[],
-    taskType: EmbeddingTaskType,
-  ): Promise<number[][]> {
-    this.embedCalls.push({ texts, taskType });
+  embedTexts(texts: string[]): Promise<number[][]> {
+    this.embedCalls.push({ texts });
     if (this.embedError) return Promise.reject(this.embedError);
     return Promise.resolve(texts.map((t) => fakeEmbedding(t)));
   }

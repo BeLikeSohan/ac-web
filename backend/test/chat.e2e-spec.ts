@@ -1,20 +1,20 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import { GeminiService } from '../src/ai/gemini.service';
+import { OpenAiService } from '../src/ai/openai.service';
 import { FALLBACK_REPLY, PRODUCT_DATA_EMPTY } from '../src/ai/prompts';
 import { AppModule } from '../src/app.module';
 import { ChatService } from '../src/core/chat.service';
 import { createTestDb, truncateAll } from './helpers/db';
 import {
-  FakeGeminiService,
+  FakeOpenAiService,
   fakeEmbedding,
-} from './helpers/fake-gemini.service';
+} from './helpers/fake-openai.service';
 
-/** Part 8: text chat pipeline with a fake Gemini (embeddings are deterministic per text). */
+/** Part 8: text chat pipeline with a fake OpenAI (embeddings are deterministic per text). */
 describe('ChatService + playground (e2e)', () => {
   const testDb = createTestDb();
-  const gemini = new FakeGeminiService();
+  const openai = new FakeOpenAiService();
   let app: INestApplication;
   let chat: ChatService;
   let token: string;
@@ -23,7 +23,7 @@ describe('ChatService + playground (e2e)', () => {
 
   const http = () => request(app.getHttpServer());
   const auth = (t = token) => ({ Authorization: `Bearer ${t}` });
-  const lastCall = () => gemini.textCalls[gemini.textCalls.length - 1];
+  const lastCall = () => openai.textCalls[openai.textCalls.length - 1];
 
   /** The embedding is the fake embedding of `embedAs`, so querying that text matches exactly. */
   async function addProduct(
@@ -77,8 +77,8 @@ describe('ChatService + playground (e2e)', () => {
   beforeAll(async () => {
     await truncateAll(testDb.pool);
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
-      .overrideProvider(GeminiService)
-      .useValue(gemini)
+      .overrideProvider(OpenAiService)
+      .useValue(openai)
       .compile();
     app = moduleRef.createNestApplication();
     app.setGlobalPrefix('api', { exclude: ['health'] });
@@ -108,7 +108,7 @@ describe('ChatService + playground (e2e)', () => {
     });
   });
 
-  beforeEach(() => gemini.reset());
+  beforeEach(() => openai.reset());
 
   afterAll(async () => {
     await app.close();
@@ -117,7 +117,7 @@ describe('ChatService + playground (e2e)', () => {
   });
 
   it("puts only this store's retrieved products in the prompt", async () => {
-    gemini.textReply = 'We have Blue Panjabi.';
+    openai.textReply = 'We have Blue Panjabi.';
     const reply = await send('s-products', 'blue panjabi');
 
     expect(reply.text).toBe('We have Blue Panjabi.');
@@ -148,13 +148,13 @@ describe('ChatService + playground (e2e)', () => {
   });
 
   it('includes the conversation history in order, wrapping customer turns', async () => {
-    gemini.textReply = 'first answer';
+    openai.textReply = 'first answer';
     await send('s-history', 'blue panjabi');
-    gemini.textReply = 'second answer';
+    openai.textReply = 'second answer';
     await send('s-history', 'how much?');
 
     const contents = lastCall().contents as { role: string; text: string }[];
-    expect(contents.map((m) => m.role)).toEqual(['user', 'model', 'user']);
+    expect(contents.map((m) => m.role)).toEqual(['user', 'assistant', 'user']);
     expect(contents[0].text).toContain('blue panjabi');
     expect(contents[1].text).toBe('first answer');
     expect(contents[2].text).toContain('how much?');
@@ -195,7 +195,7 @@ describe('ChatService + playground (e2e)', () => {
   });
 
   it('saves both messages, with retrieval metadata on the reply', async () => {
-    gemini.textReply = 'Yes!';
+    openai.textReply = 'Yes!';
     const reply = await send('s-meta', 'blue panjabi');
     expect(reply.debug?.timings.totalMs).toBeGreaterThanOrEqual(0);
 
@@ -236,8 +236,8 @@ describe('ChatService + playground (e2e)', () => {
     expect(rows).toEqual([{ display_name: 'Rahim', convs: 1 }]);
   });
 
-  it('replies with the bilingual fallback when Gemini fails', async () => {
-    gemini.textError = new Error('boom');
+  it('replies with the bilingual fallback when OpenAI fails', async () => {
+    openai.textError = new Error('boom');
     const reply = await send('s-fail', 'blue panjabi');
     expect(reply.text).toBe(FALLBACK_REPLY);
     expect(reply.text).toContain('দুঃখিত');
@@ -248,7 +248,7 @@ describe('ChatService + playground (e2e)', () => {
   });
 
   it('also falls back when retrieval (embedding) fails', async () => {
-    gemini.embedError = new Error('embed down');
+    openai.embedError = new Error('embed down');
     const reply = await send('s-fail2', 'blue panjabi');
     expect(reply.text).toBe(FALLBACK_REPLY);
   });
@@ -278,7 +278,7 @@ describe('ChatService + playground (e2e)', () => {
     });
 
     it('runs the pipeline and returns reply + debug, then serves history', async () => {
-      gemini.textReply = 'Hello from the bot';
+      openai.textReply = 'Hello from the bot';
       const res = await http()
         .post(`/api/stores/${storeId}/playground/chat`)
         .set(auth())

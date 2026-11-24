@@ -2,9 +2,9 @@ import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
-import { GeminiService } from '../src/ai/gemini.service';
+import { OpenAiService } from '../src/ai/openai.service';
 import { createTestDb, truncateAll } from './helpers/db';
-import { FakeGeminiService } from './helpers/fake-gemini.service';
+import { FakeOpenAiService } from './helpers/fake-openai.service';
 
 // embedding_status is public; the vector and its source text must never be.
 const NO_EMBEDDING_DATA = /embedding(?!_status)/i;
@@ -49,8 +49,8 @@ describe('Products catalog (e2e)', () => {
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
     })
-      .overrideProvider(GeminiService)
-      .useValue(new FakeGeminiService())
+      .overrideProvider(OpenAiService)
+      .useValue(new FakeOpenAiService())
       .compile();
     app = moduleRef.createNestApplication();
     app.setGlobalPrefix('api', { exclude: ['health'] });

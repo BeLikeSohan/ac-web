@@ -11,7 +11,7 @@ import {
   SQL,
   sql,
 } from 'drizzle-orm';
-import { GeminiService } from '../ai/gemini.service';
+import { OpenAiService } from '../ai/openai.service';
 import { AppConfigService } from '../config/app-config.service';
 import { Database, DRIZZLE } from '../db/db.module';
 import { products } from '../db/schema';
@@ -99,7 +99,7 @@ type Hit = Omit<SearchResult, 'price' | 'similarity' | 'matchType'> & {
 export class RetrievalService {
   constructor(
     @Inject(DRIZZLE) private readonly db: Database,
-    private readonly gemini: GeminiService,
+    private readonly openai: OpenAiService,
     private readonly config: AppConfigService,
   ) {}
 
@@ -119,10 +119,7 @@ export class RetrievalService {
       options.minSimilarity ?? this.config.searchMinSimilarity;
     const inStockOnly = options.inStockOnly ?? false;
 
-    const [queryVector] = await this.gemini.embedTexts(
-      [query],
-      'RETRIEVAL_QUERY',
-    );
+    const [queryVector] = await this.openai.embedTexts([query]);
     // pgvector text format, sent as one bound parameter and cast in SQL.
     const q = sql`${`[${queryVector.join(',')}]`}::vector`;
     const similarity = sql<number>`1 - (${products.embedding} <=> ${q})`;

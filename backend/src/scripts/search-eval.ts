@@ -19,7 +19,7 @@ const SWEEP = [0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75];
 
 /**
  * npm run search:eval [-- --min=0.55 --store=slug --file=path]
- * Runs eval/search-queries.json against the real Gemini API and prints hit@1, hit@3 and
+ * Runs eval/search-queries.json against the real OpenAI API and prints hit@1, hit@3 and
  * out-of-catalog accuracy, plus a threshold sweep to help pick SEARCH_MIN_SIMILARITY.
  */
 async function main(): Promise<void> {
