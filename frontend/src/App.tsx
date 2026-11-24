@@ -1,10 +1,12 @@
-import { LayoutDashboard, MessageCircle, Package, Settings, ShoppingBag, Sparkles } from 'lucide-react';
+import { LayoutDashboard, MessageCircle, ShoppingBag, Sparkles } from 'lucide-react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { AppLayout } from './components/AppLayout';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { StoreProvider } from './context/StoreContext';
 import { LoginPage } from './pages/LoginPage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
+import { ProductsPage } from './pages/ProductsPage';
+import { SettingsPage } from './pages/SettingsPage';
 import { SignupPage } from './pages/SignupPage';
 
 export function App() {
@@ -23,11 +25,11 @@ export function App() {
           }
         >
           <Route index element={<PlaceholderPage title="Overview" description="Sales and chat activity at a glance." icon={LayoutDashboard} />} />
-          <Route path="products" element={<PlaceholderPage title="Products" description="Add and edit the items your bot sells." icon={Package} />} />
+          <Route path="products" element={<ProductsPage />} />
           <Route path="orders" element={<PlaceholderPage title="Orders" description="See and manage orders placed in chat." icon={ShoppingBag} />} />
           <Route path="conversations" element={<PlaceholderPage title="Conversations" description="Read what customers are asking your bot." icon={MessageCircle} />} />
           <Route path="playground" element={<PlaceholderPage title="Playground" description="Chat with your bot to try it out before customers do." icon={Sparkles} />} />
-          <Route path="settings" element={<PlaceholderPage title="Settings" description="Store details, bot personality and Telegram connection." icon={Settings} />} />
+          <Route path="settings" element={<SettingsPage />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/app" replace />} />
