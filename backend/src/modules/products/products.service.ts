@@ -27,6 +27,11 @@ import type {
   UpdateProductDto,
   UpdateStockDto,
 } from './dto/product.dto';
+import { buildEmbeddingText } from './embedding.util';
+import {
+  ProductEmbeddingService,
+  ReindexResult,
+} from './product-embedding.service';
 
 /**
  * Explicit column list: the embedding columns are never selected, so they can't leak
@@ -46,12 +51,14 @@ const productColumns = {
   isActive: products.isActive,
   createdAt: products.createdAt,
   updatedAt: products.updatedAt,
+  // Only whether a vector exists; the vector itself is never selected.
+  hasEmbedding: sql<boolean>`${products.embedding} is not null`,
 };
 
 type ProductRow = Omit<
   Product,
   'embedding' | 'embeddingText' | 'embeddingUpdatedAt'
->;
+> & { hasEmbedding: boolean };
 
 /** API shape of a product (snake_case, price as a number). */
 export interface ProductView {
@@ -66,11 +73,16 @@ export interface ProductView {
   attributes: Record<string, unknown> | null;
   image_url: string | null;
   is_active: boolean;
+  /** 'pending' = no embedding yet (Gemini was down); POST .../reindex fills it. */
+  embedding_status: 'ready' | 'pending';
   created_at: Date;
   updated_at: Date;
 }
 
-export function toProductView(p: ProductRow): ProductView {
+export function toProductView(
+  p: ProductRow,
+  embedded: boolean = p.hasEmbedding,
+): ProductView {
   return {
     id: p.id,
     store_id: p.storeId,
@@ -83,6 +95,7 @@ export function toProductView(p: ProductRow): ProductView {
     attributes: p.attributes,
     image_url: p.imageUrl,
     is_active: p.isActive,
+    embedding_status: embedded ? 'ready' : 'pending',
     created_at: p.createdAt,
     updated_at: p.updatedAt,
   };
@@ -106,7 +119,10 @@ const escapeLike = (s: string) => s.replace(/[\\%_]/g, '\\$&');
 
 @Injectable()
 export class ProductsService {
-  constructor(@Inject(DRIZZLE) private readonly db: Database) {}
+  constructor(
+    @Inject(DRIZZLE) private readonly db: Database,
+    private readonly embeddings: ProductEmbeddingService,
+  ) {}
 
   async list(
     storeId: string,
@@ -153,7 +169,7 @@ export class ProductsService {
         .from(products)
         .where(where),
     ]);
-    return { items: rows.map(toProductView), total, page, pageSize };
+    return { items: rows.map((r) => toProductView(r)), total, page, pageSize };
   }
 
   async categories(storeId: string): Promise<string[]> {
@@ -166,8 +182,9 @@ export class ProductsService {
   }
 
   async create(storeId: string, dto: CreateProductDto): Promise<ProductView> {
+    let row: ProductRow;
     try {
-      const [row] = await this.db
+      [row] = await this.db
         .insert(products)
         .values({
           storeId,
@@ -182,11 +199,12 @@ export class ProductsService {
           ...(dto.is_active !== undefined && { isActive: dto.is_active }),
         })
         .returning(productColumns);
-      // Part 6: regenerate embedding here
-      return toProductView(row);
     } catch (err) {
       throw this.mapWriteError(err);
     }
+    // Gemini trouble never fails the create: the product is saved with status 'pending'.
+    const embedded = await this.embeddings.embedProduct(storeId, row);
+    return toProductView(row, embedded);
   }
 
   async get(storeId: string, productId: string): Promise<ProductView> {
@@ -204,8 +222,9 @@ export class ProductsService {
     productId: string,
     dto: UpdateProductDto,
   ): Promise<ProductView> {
+    let row: ProductRow | undefined;
     try {
-      const [row] = await this.db
+      [row] = await this.db
         .update(products)
         .set({
           ...(dto.name !== undefined && { name: dto.name }),
@@ -225,12 +244,33 @@ export class ProductsService {
         })
         .where(and(eq(products.id, productId), eq(products.storeId, storeId)))
         .returning(productColumns);
-      if (!row) throw new NotFoundException('Product not found');
-      // Part 6: regenerate embedding here
-      return toProductView(row);
     } catch (err) {
       throw this.mapWriteError(err);
     }
+    if (!row) throw new NotFoundException('Product not found');
+
+    // Price, stock, sku etc. don't affect the embedding text, so they never re-embed.
+    const textChanged =
+      dto.name !== undefined ||
+      dto.description !== undefined ||
+      dto.category !== undefined ||
+      dto.attributes !== undefined;
+    if (!textChanged) return toProductView(row);
+
+    const [{ embeddingText }] = await this.db
+      .select({ embeddingText: products.embeddingText })
+      .from(products)
+      .where(and(eq(products.id, productId), eq(products.storeId, storeId)));
+    if (row.hasEmbedding && embeddingText === buildEmbeddingText(row)) {
+      return toProductView(row);
+    }
+    const embedded = await this.embeddings.embedProduct(storeId, row);
+    return toProductView(row, embedded);
+  }
+
+  /** Embeds every product of this store whose embedding is missing or stale. */
+  reindex(storeId: string): Promise<ReindexResult> {
+    return this.embeddings.reindexStore(storeId);
   }
 
   /**

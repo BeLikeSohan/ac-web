@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -36,6 +37,13 @@ export class ProductsController {
   @Get('categories')
   categories(@CurrentStore() store: StoreView) {
     return this.products.categories(store.id);
+  }
+
+  // Declared before ':productId' routes; a static path always wins over a param.
+  @Post('reindex')
+  @HttpCode(200)
+  reindex(@CurrentStore() store: StoreView) {
+    return this.products.reindex(store.id);
   }
 
   @Post()

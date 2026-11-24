@@ -23,9 +23,12 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "ts-node src/db/cli.ts migrate",
     "db:seed": "ts-node src/db/cli.ts seed",
-    "db:reset": "ts-node src/db/cli.ts reset"
+    "db:reset": "ts-node src/db/cli.ts reset",
+    "embeddings:backfill": "ts-node src/scripts/embeddings-backfill.ts",
+    "ai:smoke": "ts-node src/scripts/ai-smoke.ts"
   },
   "dependencies": {
+    "@google/genai": "^3.6.1",
     "@nestjs/common": "^10.0.0",
     "@nestjs/config": "^3.3.0",
     "@nestjs/core": "^10.0.0",

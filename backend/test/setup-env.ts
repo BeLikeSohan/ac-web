@@ -13,3 +13,6 @@ process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
 
 // Tests never need a real secret; keeps CI working without one in .env.
 process.env.JWT_SECRET ??= 'test-only-jwt-secret-not-for-prod';
+
+// Tests must never reach the real Gemini API, even if the dev .env has a key.
+process.env.GEMINI_API_KEY = '';

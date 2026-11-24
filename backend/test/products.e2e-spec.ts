@@ -2,7 +2,12 @@ import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
+import { GeminiService } from '../src/ai/gemini.service';
 import { createTestDb, truncateAll } from './helpers/db';
+import { FakeGeminiService } from './helpers/fake-gemini.service';
+
+// embedding_status is public; the vector and its source text must never be.
+const NO_EMBEDDING_DATA = /embedding(?!_status)/i;
 
 describe('Products catalog (e2e)', () => {
   const testDb = createTestDb();
@@ -43,7 +48,10 @@ describe('Products catalog (e2e)', () => {
     await truncateAll(testDb.pool);
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      .overrideProvider(GeminiService)
+      .useValue(new FakeGeminiService())
+      .compile();
     app = moduleRef.createNestApplication();
     app.setGlobalPrefix('api', { exclude: ['health'] });
     await app.init();
@@ -82,7 +90,7 @@ describe('Products catalog (e2e)', () => {
         is_active: true,
         attributes: { color: 'red', sizes: ['M', 'L'], length_m: 5.5 },
       });
-      expect(JSON.stringify(body)).not.toMatch(/embedding/i);
+      expect(JSON.stringify(body)).not.toMatch(NO_EMBEDDING_DATA);
     });
 
     it('GET /:productId returns it, without embedding', async () => {
@@ -91,7 +99,7 @@ describe('Products catalog (e2e)', () => {
         .set(auth(tokenA))
         .expect(200);
       expect(res.body.id).toBe(id);
-      expect(Object.keys(res.body).join()).not.toMatch(/embedding/i);
+      expect(Object.keys(res.body).join()).not.toMatch(NO_EMBEDDING_DATA);
     });
 
     it('never returns embedding even when one is stored', async () => {
@@ -105,8 +113,8 @@ describe('Products catalog (e2e)', () => {
         .set(auth(tokenA))
         .expect(200);
       const list = await http().get(base(storeA)).set(auth(tokenA)).expect(200);
-      expect(JSON.stringify(one.body)).not.toMatch(/embedding/i);
-      expect(JSON.stringify(list.body)).not.toMatch(/embedding/i);
+      expect(JSON.stringify(one.body)).not.toMatch(NO_EMBEDDING_DATA);
+      expect(JSON.stringify(list.body)).not.toMatch(NO_EMBEDDING_DATA);
     });
 
     it('PATCH updates only the given fields', async () => {
