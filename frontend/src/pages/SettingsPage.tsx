@@ -3,12 +3,13 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { BotPersonalityCard } from '../components/BotPersonalityCard';
 import { PageHeader } from '../components/Brand';
+import { ShopInfoCard } from '../components/ShopInfoCard';
 import { Field } from '../components/Field';
 import { TelegramCard } from '../components/TelegramCard';
 import { useStore } from '../context/StoreContext';
 import { useToast } from '../context/ToastContext';
 import { api } from '../lib/api';
-import { storeSettingsSchema, type BotPersonalityValues, type StoreSettingsValues } from '../lib/schemas';
+import { storeSettingsSchema, type BotPersonalityValues, type ShopInfoValues, type StoreSettingsValues } from '../lib/schemas';
 import type { Store } from '../lib/types';
 
 export function SettingsPage() {
@@ -17,8 +18,9 @@ export function SettingsPage() {
   // Keyed so the forms reset when the merchant switches store.
   return (
     <div key={store.id} className="max-w-3xl space-y-6">
-      <PageHeader title="Settings" description="Your store details, bot personality and connected channels." />
+      <PageHeader title="Settings" description="Your store details, shop info, bot personality and connected channels." />
       <StoreDetailsForm store={store} />
+      <ShopInfoSection store={store} />
       <BotPersonalitySection store={store} />
       <TelegramSection store={store} />
     </div>
@@ -76,6 +78,22 @@ function StoreDetailsForm({ store }: { store: Store }) {
       </div>
     </form>
   );
+}
+
+/** PATCH /api/stores/:id { shop_info } -> Store */
+function ShopInfoSection({ store }: { store: Store }) {
+  const toast = useToast();
+  const cache = useStoreCache();
+  const save = useMutation({
+    mutationFn: (v: ShopInfoValues) =>
+      api<Store>(`/api/stores/${store.id}`, { method: 'PATCH', body: { shop_info: v.shop_info || null } }),
+    onSuccess: (updated) => {
+      void cache(updated);
+      toast.success('Shop info saved');
+    },
+    onError: (e) => toast.error(e.message),
+  });
+  return <ShopInfoCard shopInfo={store.shop_info ?? null} saving={save.isPending} onSave={(v) => save.mutate(v)} />;
 }
 
 /** PATCH /api/stores/:id { bot_tone, bot_persona } -> Store */

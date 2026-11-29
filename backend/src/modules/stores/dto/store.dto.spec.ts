@@ -1,5 +1,6 @@
 import {
   BOT_PERSONA_MAX_LENGTH,
+  SHOP_INFO_MAX_LENGTH,
   createStoreSchema,
   updateStoreSchema,
 } from './store.dto';
@@ -62,5 +63,22 @@ describe('store DTOs: bot personality', () => {
 
   it('empty patch is still rejected', () => {
     expect(updateStoreSchema.safeParse({}).success).toBe(false);
+  });
+});
+
+describe('store DTOs: shop info', () => {
+  it('accepts shop info alone in an update, trims it, and allows null to clear it', () => {
+    expect(
+      updateStoreSchema.parse({ shop_info: '  We sell panjabi.  ' }).shop_info,
+    ).toBe('We sell panjabi.');
+    expect(updateStoreSchema.safeParse({ shop_info: null }).success).toBe(true);
+  });
+
+  it('rejects shop info over the limit', () => {
+    expect(
+      updateStoreSchema.safeParse({
+        shop_info: 'x'.repeat(SHOP_INFO_MAX_LENGTH + 1),
+      }).success,
+    ).toBe(false);
   });
 });

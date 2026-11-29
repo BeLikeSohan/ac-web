@@ -24,6 +24,12 @@ describe('ChatService + playground (e2e)', () => {
   const http = () => request(app.getHttpServer());
   const auth = (t = token) => ({ Authorization: `Bearer ${t}` });
   const lastCall = () => openai.jsonCalls[openai.jsonCalls.length - 1];
+  /** Just the PRODUCT DATA block (the catalog overview elsewhere names products too). */
+  const productData = (system: string) =>
+    system.slice(
+      system.indexOf('PRODUCT DATA:'),
+      system.indexOf('END OF PRODUCT DATA'),
+    );
 
   /** The embedding is the fake embedding of `embedAs`, so querying that text matches exactly. */
   async function addProduct(
@@ -127,8 +133,12 @@ describe('ChatService + playground (e2e)', () => {
     expect(system).toContain('1200 BDT');
     expect(system).toContain('4 in stock');
     expect(system).toContain('sizes: M, L');
+    // Another store's products never appear anywhere, not even in the catalog overview.
     expect(system).not.toContain('Rival Exclusive Kurta');
-    expect(system).not.toContain('Red Scarf'); // not similar enough
+    expect(productData(system)).not.toContain('Red Scarf'); // not similar enough
+    // The catalog overview still lists the whole store (no prices).
+    expect(system).toContain('CATALOG OVERVIEW');
+    expect(system).not.toContain('(the catalog is empty)');
   });
 
   it('marks out-of-stock products and appends the store persona', async () => {
@@ -191,8 +201,30 @@ describe('ChatService + playground (e2e)', () => {
     await send('s-empty', 'xylophone lessons');
     const { system } = lastCall();
     expect(system).toContain(PRODUCT_DATA_EMPTY);
-    expect(system).not.toContain('Blue Panjabi');
-    expect(system).not.toContain('Red Scarf');
+    expect(productData(system)).not.toContain('Blue Panjabi');
+    expect(productData(system)).not.toContain('Red Scarf');
+  });
+
+  it('gives "what do you sell?" the catalog and shop info, and keeps earlier products apart', async () => {
+    await testDb.pool.query(
+      "UPDATE stores SET shop_info = 'We sell panjabi and scarves. Shop in Mirpur 10, Dhaka.' WHERE id = $1",
+      [storeId],
+    );
+    openai.setReply('We have Blue Panjabi.');
+    await send('s-shop-q', 'blue panjabi');
+    await send('s-shop-q', 'xylophone what do you sell?');
+    const { system } = lastCall();
+    const data = productData(system);
+    expect(data).toContain(PRODUCT_DATA_EMPTY);
+    // The panjabi from the first turn is only "mentioned earlier".
+    expect(data.indexOf('Blue Panjabi')).toBeGreaterThan(
+      data.indexOf('Mentioned earlier in this conversation:'),
+    );
+    expect(system).toContain('Shop in Mirpur 10, Dhaka.');
+    await testDb.pool.query(
+      'UPDATE stores SET shop_info = NULL WHERE id = $1',
+      [storeId],
+    );
   });
 
   it('saves both messages, with retrieval metadata on the reply', async () => {

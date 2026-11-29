@@ -238,6 +238,19 @@ const columns = {
   isActive: products.isActive,
 };
 
+/** One category of a store's catalog, for "what do you sell?" questions. */
+export interface CatalogCategory {
+  /** null = products without a category. */
+  category: string | null;
+  total: number;
+  inStock: number;
+  /** A few product names, in-stock first. */
+  examples: string[];
+}
+
+const OVERVIEW_CATEGORIES = 20;
+const OVERVIEW_EXAMPLES = 3;
+
 type Hit = Omit<SearchResult, 'price' | 'similarity' | 'matchType'> & {
   price: string;
   similarity: number | string | null;
@@ -310,6 +323,25 @@ export class RetrievalService {
         Number(skuHits.has(b.id)) - Number(skuHits.has(a.id)) ||
         b.similarity - a.similarity,
     );
+  }
+
+  /** The store's active catalog grouped by category, biggest first. Always scoped by storeId. */
+  async catalogOverview(storeId: string): Promise<CatalogCategory[]> {
+    const rows = await this.db
+      .select({
+        category: products.category,
+        total: sql<number>`count(*)::int`,
+        inStock: sql<number>`(count(*) filter (where ${products.stockQuantity} > 0))::int`,
+        examples: sql<
+          string[]
+        >`(array_agg(${products.name} order by (${products.stockQuantity} > 0) desc, ${products.name}))[1:${sql.raw(String(OVERVIEW_EXAMPLES))}]`,
+      })
+      .from(products)
+      .where(and(eq(products.storeId, storeId), eq(products.isActive, true)))
+      .groupBy(products.category)
+      .orderBy(desc(sql`count(*)`), products.category)
+      .limit(OVERVIEW_CATEGORIES);
+    return rows.map((r) => ({ ...r, examples: r.examples ?? [] }));
   }
 
   /**

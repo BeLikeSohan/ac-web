@@ -14,6 +14,8 @@ export interface Store {
   /** Missing on stores cached before the tone setting existed. */
   bot_tone?: BotTone;
   bot_persona: string | null;
+  /** What the shop sells, location, delivery, payment. Missing on stores cached before it existed. */
+  shop_info?: string | null;
   telegram_connected: boolean;
   /** Without the leading @. */
   telegram_bot_username?: string | null;

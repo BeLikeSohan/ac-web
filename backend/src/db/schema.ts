@@ -93,6 +93,8 @@ export const stores = pgTable(
     botTone: botToneEnum('bot_tone').notNull().default('friendly'),
     /** Merchant's custom personality (bot name, greeting, emoji...). Style guidance only. */
     botPersona: text('bot_persona'),
+    /** Merchant-written facts about the shop (what it sells, location, delivery, payment). */
+    shopInfo: text('shop_info'),
     telegramBotToken: text('telegram_bot_token'),
     /** Without the leading @, from Telegram's getMe when the bot was connected. */
     telegramBotUsername: text('telegram_bot_username'),

@@ -92,7 +92,7 @@ export function BotPersonalityCard({ tone, persona, saving = false, onSave }: Pr
             {...register('bot_persona')}
           />
           <p className="helper">
-            Optional: a bot name, greeting style, emoji use, or store info to mention. This only shapes the wording; the bot still only mentions products and prices from your catalog.
+            Optional: a bot name, greeting style or emoji use. Put facts about your shop in Shop info. This only shapes the wording; the bot still only mentions products and prices from your catalog.
           </p>
           {errors.bot_persona && (
             <p className="field-error" role="alert">

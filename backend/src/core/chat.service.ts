@@ -56,6 +56,7 @@ export class ChatService {
         currency: stores.currency,
         botTone: stores.botTone,
         botPersona: stores.botPersona,
+        shopInfo: stores.shopInfo,
       })
       .from(stores)
       .where(eq(stores.id, storeId));
@@ -77,9 +78,11 @@ export class ChatService {
 
       // Fresh search, plus products from earlier turns so "eta L size e ase?" has context.
       const retrievalStart = Date.now();
-      const found = await this.retrieval.searchProducts(storeId, text, {
-        k: SEARCH_K,
-      });
+      // The catalog overview answers "what do you sell?"-type questions.
+      const [found, catalog] = await Promise.all([
+        this.retrieval.searchProducts(storeId, text, { k: SEARCH_K }),
+        this.retrieval.catalogOverview(storeId),
+      ]);
       const foundIds = new Set(found.map((p) => p.id));
       const carried = await this.retrieval.getProductsByIds(
         storeId,
@@ -117,7 +120,11 @@ export class ChatService {
         stateData,
       });
       const turn = await this.openai.generateJson({
-        system: buildSystemPrompt(store, retrieved, flowInfo),
+        system: buildSystemPrompt(
+          store,
+          { matching: found, earlier: [...carried, ...draftProduct], catalog },
+          flowInfo,
+        ),
         contents: toChatMessages(history),
         responseSchema: chatTurnJsonSchema,
         zodSchema: chatTurnSchema,

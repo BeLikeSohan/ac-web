@@ -24,6 +24,7 @@ export interface StoreView {
   currency: string;
   bot_tone: BotTone;
   bot_persona: string | null;
+  shop_info: string | null;
   telegram_connected: boolean;
   /** Without the leading @. */
   telegram_bot_username: string | null;
@@ -39,6 +40,7 @@ export function toStoreView(s: Store): StoreView {
     currency: s.currency,
     bot_tone: s.botTone,
     bot_persona: s.botPersona,
+    shop_info: s.shopInfo,
     telegram_connected: Boolean(s.telegramBotToken),
     telegram_bot_username: s.telegramBotToken ? s.telegramBotUsername : null,
     created_at: s.createdAt,
@@ -79,6 +81,7 @@ export class StoresService {
             ...(dto.currency && { currency: dto.currency }),
             ...(dto.bot_tone && { botTone: dto.bot_tone }),
             botPersona: dto.bot_persona || null,
+            shopInfo: dto.shop_info || null,
           })
           .returning();
         return toStoreView(row);
@@ -124,6 +127,9 @@ export class StoresService {
         ...(dto.bot_tone !== undefined && { botTone: dto.bot_tone }),
         ...(dto.bot_persona !== undefined && {
           botPersona: dto.bot_persona || null,
+        }),
+        ...(dto.shop_info !== undefined && {
+          shopInfo: dto.shop_info || null,
         }),
         updatedAt: new Date(),
       })

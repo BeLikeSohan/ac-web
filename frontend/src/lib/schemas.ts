@@ -52,6 +52,13 @@ export const botPersonalitySchema = z.object({
   bot_persona: z.string().trim().max(BOT_PERSONA_MAX_LENGTH, `Keep it under ${BOT_PERSONA_MAX_LENGTH} characters`),
 });
 
+/** Same limit as the backend (SHOP_INFO_MAX_LENGTH in store.dto.ts). */
+export const SHOP_INFO_MAX_LENGTH = 2000;
+
+export const shopInfoSchema = z.object({
+  shop_info: z.string().trim().max(SHOP_INFO_MAX_LENGTH, `Keep it under ${SHOP_INFO_MAX_LENGTH} characters`),
+});
+
 export const telegramTokenSchema = z.object({
   bot_token: z
     .string()
@@ -62,4 +69,5 @@ export const telegramTokenSchema = z.object({
 export type ProductFormValues = z.infer<typeof productFormSchema>;
 export type StoreSettingsValues = z.infer<typeof storeSettingsSchema>;
 export type BotPersonalityValues = z.infer<typeof botPersonalitySchema>;
+export type ShopInfoValues = z.infer<typeof shopInfoSchema>;
 export type TelegramTokenValues = z.infer<typeof telegramTokenSchema>;
