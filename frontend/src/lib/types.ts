@@ -1,3 +1,5 @@
+import type { BotTone } from './botTones';
+
 export interface Merchant {
   id: string;
   name: string;
@@ -9,6 +11,8 @@ export interface Store {
   name: string;
   slug: string;
   currency: string;
+  /** Missing on stores cached before the tone setting existed. */
+  bot_tone?: BotTone;
   bot_persona: string | null;
   telegram_connected: boolean;
   /** Without the leading @. */

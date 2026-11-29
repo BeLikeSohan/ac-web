@@ -1,0 +1,2 @@
+CREATE TYPE "public"."bot_tone" AS ENUM('friendly', 'casual', 'formal', 'professional', 'playful');--> statement-breakpoint
+ALTER TABLE "stores" ADD COLUMN "bot_tone" "bot_tone" DEFAULT 'friendly' NOT NULL;

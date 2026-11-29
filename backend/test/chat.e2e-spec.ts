@@ -133,7 +133,7 @@ describe('ChatService + playground (e2e)', () => {
 
   it('marks out-of-stock products and appends the store persona', async () => {
     await testDb.pool.query(
-      `UPDATE stores SET bot_persona = 'Be playful.' WHERE id = $1`,
+      `UPDATE stores SET bot_persona = 'Be playful.', bot_tone = 'formal' WHERE id = $1`,
       [storeId],
     );
     await send('s-oos', 'red scarf');
@@ -141,8 +141,9 @@ describe('ChatService + playground (e2e)', () => {
     expect(system).toContain('Red Scarf');
     expect(system).toContain('OUT OF STOCK');
     expect(system).toContain('Be playful.');
+    expect(system).toContain('- Tone: Polite and respectful.');
     await testDb.pool.query(
-      `UPDATE stores SET bot_persona = NULL WHERE id = $1`,
+      `UPDATE stores SET bot_persona = NULL, bot_tone = 'friendly' WHERE id = $1`,
       [storeId],
     );
   });

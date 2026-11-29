@@ -54,6 +54,7 @@ export class ChatService {
       .select({
         name: stores.name,
         currency: stores.currency,
+        botTone: stores.botTone,
         botPersona: stores.botPersona,
       })
       .from(stores)

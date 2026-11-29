@@ -4,6 +4,7 @@ import { and, desc, eq, inArray } from 'drizzle-orm';
 import { isUniqueViolation } from '../../common/db-errors';
 import { Database, DRIZZLE } from '../../db/db.module';
 import {
+  BotTone,
   conversations,
   customers,
   messages,
@@ -21,6 +22,7 @@ export interface StoreView {
   name: string;
   slug: string;
   currency: string;
+  bot_tone: BotTone;
   bot_persona: string | null;
   telegram_connected: boolean;
   /** Without the leading @. */
@@ -35,6 +37,7 @@ export function toStoreView(s: Store): StoreView {
     name: s.name,
     slug: s.slug,
     currency: s.currency,
+    bot_tone: s.botTone,
     bot_persona: s.botPersona,
     telegram_connected: Boolean(s.telegramBotToken),
     telegram_bot_username: s.telegramBotToken ? s.telegramBotUsername : null,
@@ -74,7 +77,8 @@ export class StoresService {
             name: dto.name,
             slug,
             ...(dto.currency && { currency: dto.currency }),
-            botPersona: dto.bot_persona ?? null,
+            ...(dto.bot_tone && { botTone: dto.bot_tone }),
+            botPersona: dto.bot_persona || null,
           })
           .returning();
         return toStoreView(row);
@@ -117,7 +121,10 @@ export class StoresService {
       .set({
         ...(dto.name !== undefined && { name: dto.name }),
         ...(dto.currency !== undefined && { currency: dto.currency }),
-        ...(dto.bot_persona !== undefined && { botPersona: dto.bot_persona }),
+        ...(dto.bot_tone !== undefined && { botTone: dto.bot_tone }),
+        ...(dto.bot_persona !== undefined && {
+          botPersona: dto.bot_persona || null,
+        }),
         updatedAt: new Date(),
       })
       .where(and(eq(stores.id, storeId), eq(stores.merchantId, merchantId)))

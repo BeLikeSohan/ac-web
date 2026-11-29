@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { BOT_PERSONA_MAX_LENGTH, BOT_TONES } from './botTones';
 
 const email = z.string().trim().min(1, 'Please enter your email').pipe(z.email('Please enter a valid email'));
 
@@ -44,7 +45,11 @@ export const productFormSchema = z.object({
 export const storeSettingsSchema = z.object({
   name: z.string().trim().min(1, 'Please enter a store name').max(100),
   currency: z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/, 'Use a 3-letter code, e.g. BDT'),
-  bot_persona: z.string().trim().max(2000, 'Keep it under 2000 characters'),
+});
+
+export const botPersonalitySchema = z.object({
+  bot_tone: z.enum(BOT_TONES),
+  bot_persona: z.string().trim().max(BOT_PERSONA_MAX_LENGTH, `Keep it under ${BOT_PERSONA_MAX_LENGTH} characters`),
 });
 
 export const telegramTokenSchema = z.object({
@@ -56,4 +61,5 @@ export const telegramTokenSchema = z.object({
 
 export type ProductFormValues = z.infer<typeof productFormSchema>;
 export type StoreSettingsValues = z.infer<typeof storeSettingsSchema>;
+export type BotPersonalityValues = z.infer<typeof botPersonalitySchema>;
 export type TelegramTokenValues = z.infer<typeof telegramTokenSchema>;

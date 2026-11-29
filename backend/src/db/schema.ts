@@ -42,6 +42,17 @@ export const orderStatusEnum = pgEnum('order_status', [
   'cancelled',
 ]);
 
+/** Tone presets for the store's bot; the prompt turns each into style instructions. */
+export const BOT_TONES = [
+  'friendly',
+  'casual',
+  'formal',
+  'professional',
+  'playful',
+] as const;
+export type BotTone = (typeof BOT_TONES)[number];
+export const botToneEnum = pgEnum('bot_tone', BOT_TONES);
+
 const id = () =>
   uuid('id')
     .primaryKey()
@@ -79,7 +90,8 @@ export const stores = pgTable(
     name: text('name').notNull(),
     slug: text('slug').notNull().unique(),
     currency: text('currency').notNull().default('BDT'),
-    /** Extra instructions for the bot's tone. */
+    botTone: botToneEnum('bot_tone').notNull().default('friendly'),
+    /** Merchant's custom personality (bot name, greeting, emoji...). Style guidance only. */
     botPersona: text('bot_persona'),
     telegramBotToken: text('telegram_bot_token'),
     /** Without the leading @, from Telegram's getMe when the bot was connected. */

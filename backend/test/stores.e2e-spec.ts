@@ -49,6 +49,7 @@ describe('Stores + tenant isolation (e2e) - TC-12', () => {
       name: 'Rina Fashion House',
       slug: 'rina-fashion-house',
       currency: 'BDT',
+      bot_tone: 'friendly',
       bot_persona: null,
       telegram_connected: false,
     });
@@ -63,12 +64,14 @@ describe('Stores + tenant isolation (e2e) - TC-12', () => {
       .send({
         name: 'Rina Fashion House',
         currency: 'usd',
+        bot_tone: 'casual',
         bot_persona: 'Friendly',
       })
       .expect(201);
     expect(res.body.slug).toMatch(/^rina-fashion-house-[0-9a-f]{6}$/);
     expect(res.body.currency).toBe('USD');
     expect(res.body.bot_persona).toBe('Friendly');
+    expect(res.body.bot_tone).toBe('casual');
   });
 
   it('invalid create body -> 400', async () => {
@@ -119,6 +122,37 @@ describe('Stores + tenant isolation (e2e) - TC-12', () => {
       .patch(`/api/stores/${storeId}`)
       .set(auth(tokenA))
       .send({})
+      .expect(400);
+  });
+
+  it('PATCH bot personality: tone + persona, empty persona clears it, bad values -> 400', async () => {
+    const res = await http()
+      .patch(`/api/stores/${storeId}`)
+      .set(auth(tokenA))
+      .send({ bot_tone: 'formal', bot_persona: 'Your name is Mitu.' })
+      .expect(200);
+    expect(res.body).toMatchObject({
+      bot_tone: 'formal',
+      bot_persona: 'Your name is Mitu.',
+    });
+    const cleared = await http()
+      .patch(`/api/stores/${storeId}`)
+      .set(auth(tokenA))
+      .send({ bot_persona: '   ' })
+      .expect(200);
+    expect(cleared.body).toMatchObject({
+      bot_tone: 'formal',
+      bot_persona: null,
+    });
+    await http()
+      .patch(`/api/stores/${storeId}`)
+      .set(auth(tokenA))
+      .send({ bot_tone: 'rude' })
+      .expect(400);
+    await http()
+      .patch(`/api/stores/${storeId}`)
+      .set(auth(tokenA))
+      .send({ bot_persona: 'x'.repeat(1001) })
       .expect(400);
   });
 

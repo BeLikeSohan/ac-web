@@ -1,17 +1,15 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
+import { BotPersonalityCard } from '../components/BotPersonalityCard';
 import { PageHeader } from '../components/Brand';
 import { Field } from '../components/Field';
 import { TelegramCard } from '../components/TelegramCard';
 import { useStore } from '../context/StoreContext';
 import { useToast } from '../context/ToastContext';
 import { api } from '../lib/api';
-import { storeSettingsSchema, type StoreSettingsValues } from '../lib/schemas';
+import { storeSettingsSchema, type BotPersonalityValues, type StoreSettingsValues } from '../lib/schemas';
 import type { Store } from '../lib/types';
-
-const PERSONA_EXAMPLE =
-  'You are Rina from Rina Boutique. Be warm and brief. Reply in the same language as the customer (English, Bangla or Banglish). Never promise delivery dates.';
 
 export function SettingsPage() {
   const { store } = useStore();
@@ -21,6 +19,7 @@ export function SettingsPage() {
     <div key={store.id} className="max-w-3xl space-y-6">
       <PageHeader title="Settings" description="Your store details, bot personality and connected channels." />
       <StoreDetailsForm store={store} />
+      <BotPersonalitySection store={store} />
       <TelegramSection store={store} />
     </div>
   );
@@ -44,12 +43,12 @@ function StoreDetailsForm({ store }: { store: Store }) {
     formState: { errors, isDirty },
   } = useForm<StoreSettingsValues>({
     resolver: zodResolver(storeSettingsSchema),
-    defaultValues: { name: store.name, currency: store.currency, bot_persona: store.bot_persona ?? '' },
+    defaultValues: { name: store.name, currency: store.currency },
   });
 
   const save = useMutation({
     mutationFn: (v: StoreSettingsValues) =>
-      api<Store>(`/api/stores/${store.id}`, { method: 'PATCH', body: { name: v.name, currency: v.currency, bot_persona: v.bot_persona || null } }),
+      api<Store>(`/api/stores/${store.id}`, { method: 'PATCH', body: { name: v.name, currency: v.currency } }),
     onSuccess: (updated) => {
       void cache(updated);
       toast.success('Store details saved');
@@ -61,20 +60,12 @@ function StoreDetailsForm({ store }: { store: Store }) {
     <form onSubmit={handleSubmit((v) => save.mutate(v))} noValidate className="card !p-0">
       <div className="border-b border-slate-200 px-6 py-4">
         <h2 className="card-title">Store details</h2>
-        <p className="card-subtitle">How your shop appears and how the bot talks to customers.</p>
+        <p className="card-subtitle">How your shop appears to customers.</p>
       </div>
       <div className="space-y-5 p-6">
       <div className="grid gap-5 sm:grid-cols-[1fr_10rem]">
         <Field label="Store name" registration={register('name')} error={errors.name?.message} />
         <Field label="Currency" maxLength={3} placeholder="BDT" className="uppercase" registration={register('currency')} error={errors.currency?.message} />
-      </div>
-      <div>
-        <label htmlFor="bot_persona" className="label">
-          Bot persona
-        </label>
-        <textarea id="bot_persona" rows={5} className="input resize-y py-2.5 leading-relaxed" placeholder={PERSONA_EXAMPLE} {...register('bot_persona')} />
-        <p className="helper">Tell the bot how to sound. It can only mention products and prices from your catalog.</p>
-        {errors.bot_persona && <p className="field-error">{errors.bot_persona.message}</p>}
       </div>
       </div>
       <div className="flex items-center justify-end gap-3 rounded-b-xl border-t border-slate-200 bg-slate-50/60 px-6 py-3">
@@ -85,6 +76,22 @@ function StoreDetailsForm({ store }: { store: Store }) {
       </div>
     </form>
   );
+}
+
+/** PATCH /api/stores/:id { bot_tone, bot_persona } -> Store */
+function BotPersonalitySection({ store }: { store: Store }) {
+  const toast = useToast();
+  const cache = useStoreCache();
+  const save = useMutation({
+    mutationFn: (v: BotPersonalityValues) =>
+      api<Store>(`/api/stores/${store.id}`, { method: 'PATCH', body: { bot_tone: v.bot_tone, bot_persona: v.bot_persona || null } }),
+    onSuccess: (updated) => {
+      void cache(updated);
+      toast.success('Bot personality saved');
+    },
+    onError: (e) => toast.error(e.message),
+  });
+  return <BotPersonalityCard tone={store.bot_tone} persona={store.bot_persona} saving={save.isPending} onSave={(v) => save.mutate(v)} />;
 }
 
 /**

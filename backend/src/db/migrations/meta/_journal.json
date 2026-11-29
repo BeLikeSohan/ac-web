@@ -43,6 +43,13 @@
       "when": 1795993650262,
       "tag": "0005_drop_telegram_webhook_secret",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795994394902,
+      "tag": "0006_bot_tone",
+      "breakpoints": true
     }
   ]
 }
