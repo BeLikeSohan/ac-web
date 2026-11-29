@@ -1,0 +1,350 @@
+<title>AstroCommerce Load Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: a lab notebook — one reading column, summary tiles, then backend and frontend sections, each chart with a one-line takeaway. */
+:root {
+  --bg: #f7f8f9; --surface: #ffffff; --fg: #121417; --fg-2: #4d535c; --fg-3: #7a818b;
+  --rule: #e3e6ea; --grid: #edf0f2; --band: #eef2f7;
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #6250d6;
+  --good: #0a7d0a; --warn: #a86b00; --crit: #c23535;
+  --display: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif;
+  --body: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121315; --surface: #1a1b1d; --fg: #eeeff1; --fg-2: #b6bbc3; --fg-3: #858b95;
+  --rule: #2c2e32; --grid: #25272b; --band: #20242b;
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #9085e9;
+  --good: #3cc03c; --warn: #f0a92a; --crit: #e66767; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121315; --surface: #1a1b1d; --fg: #eeeff1; --fg-2: #b6bbc3; --fg-3: #858b95;
+  --rule: #2c2e32; --grid: #25272b; --band: #20242b;
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #9085e9;
+  --good: #3cc03c; --warn: #f0a92a; --crit: #e66767; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font: 15px/1.55 var(--body); }
+.wrap { max-width: 1080px; margin: 0 auto; padding-block: 40px 80px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 40px; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; }
+h1 { font-size: 2.1rem; line-height: 1.15; letter-spacing: -0.01em; }
+h2 { font-size: 1.45rem; padding-top: 8px; border-top: 1px solid var(--rule); }
+h3 { font-size: 1.02rem; font-weight: 600; }
+p { margin: 0; max-width: 68ch; color: var(--fg-2); }
+.eyebrow { font: 500 12px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--fg-3); }
+header { display: grid; gap: 12px; }
+.meta { font: 13px/1.6 var(--mono); color: var(--fg-3); }
+section { display: grid; gap: 22px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.tile { background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 14px 16px; display: grid; gap: 4px; align-content: start; }
+.tile .v { font: 600 1.7rem/1.1 var(--display); font-variant-numeric: tabular-nums; }
+.tile .v small { font: 500 .85rem var(--mono); color: var(--fg-3); margin-left: 4px; }
+.tile .k { font-size: 13px; color: var(--fg-2); }
+.pill { display: inline-flex; align-items: center; gap: 5px; font: 500 11.5px/1 var(--mono); padding: 4px 7px; border-radius: 99px; border: 1px solid currentColor; width: fit-content; }
+.pill.good { color: var(--good); } .pill.warn { color: var(--warn); } .pill.crit { color: var(--crit); }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: 18px; }
+figure { margin: 0; background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 16px 16px 12px; display: grid; gap: 8px; min-width: 0; position: relative; }
+figure p.take { font-size: 13.5px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; color: var(--fg-2); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+.legend i.sq { height: 10px; width: 10px; border-radius: 2px; }
+.legend i.dash { background: none !important; border-top: 2px dashed var(--fg-3); height: 0; }
+svg.chart { width: 100%; height: auto; display: block; overflow: visible; }
+svg text { fill: var(--fg-3); font: 11px var(--mono); }
+svg .gl { stroke: var(--grid); stroke-width: 1; }
+svg .ax { stroke: var(--rule); }
+svg .bandlbl { fill: var(--fg-3); font-size: 9.5px; }
+.tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--rule); box-shadow: 0 4px 14px rgb(0 0 0 / .12); border-radius: 6px; padding: 7px 9px; font: 12px/1.45 var(--mono); color: var(--fg); white-space: nowrap; z-index: 5; }
+.tip b { font-weight: 500; color: var(--fg-2); }
+.tip i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; }
+.tablewrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+th, td { padding: 8px 12px; text-align: right; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; white-space: normal; min-width: 220px; }
+th { font: 500 11.5px var(--mono); color: var(--fg-3); text-transform: uppercase; letter-spacing: .05em; background: var(--surface); }
+tbody tr:last-child td { border-bottom: 0; }
+.findings { display: grid; gap: 12px; padding: 0; margin: 0; list-style: none; }
+.findings li { background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 14px 16px; display: grid; gap: 6px; }
+.findings li p { max-width: none; }
+code { font: 12.5px var(--mono); background: var(--band); padding: 1px 5px; border-radius: 4px; }
+.method { font-size: 13.5px; }
+.method ul { margin: 0; padding-left: 18px; color: var(--fg-2); display: grid; gap: 4px; }
+a { color: var(--s1); }
+:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Performance test · OpenAI API mocked</div>
+    <h1>AstroCommerce Load Lab</h1>
+    <p>Load, CPU, memory and rendering measurements for the NestJS backend and the React merchant dashboard. Every OpenAI call went to a local mock server, so no tokens were spent and the AI latency is set by the test.</p>
+    <div class="meta" id="meta"></div>
+  </header>
+
+  <section>
+    <h2>Summary</h2>
+    <div class="tiles" id="tiles"></div>
+    <ul class="findings" id="findings"></ul>
+  </section>
+
+  <section>
+    <h2>Backend</h2>
+    <p>One backend process (<code>node dist/src/main.js</code>, <code>NODE_ENV=production</code>) was sampled every 250&nbsp;ms. CPU is shown as a percentage of one core. Shaded bands mark each test phase.</p>
+    <figure><h3>CPU usage over the whole run</h3><div class="legend" id="lg-cpu"></div><div id="c-cpu"></div><p class="take" id="t-cpu"></p></figure>
+    <figure><h3>Memory over the whole run</h3><div class="legend" id="lg-mem"></div><div id="c-mem"></div><p class="take" id="t-mem"></p></figure>
+    <figure><h3>Event-loop delay (p99 per 250 ms window)</h3><div id="c-eld"></div><p class="take" id="t-eld"></p></figure>
+    <div class="grid2">
+      <figure><h3>Chat throughput vs concurrency (OpenAI mock at 0 ms)</h3><div id="c-ladder-rps"></div><p class="take" id="t-ladder-rps"></p></figure>
+      <figure><h3>Chat latency vs concurrency (OpenAI mock at 0 ms)</h3><div class="legend" id="lg-ladder-lat"></div><div id="c-ladder-lat"></div><p class="take" id="t-ladder-lat"></p></figure>
+    </div>
+    <div class="grid2">
+      <figure><h3>End-to-end chat latency, realistic AI timing</h3><div class="legend" id="lg-real"></div><div id="c-real"></div><p class="take" id="t-real"></p></figure>
+      <figure><h3>Latency by endpoint</h3><div class="legend" id="lg-ep"></div><div id="c-ep"></div><p class="take" id="t-ep"></p></figure>
+    </div>
+    <figure><h3>Soak test: memory during 90 s of chat at c=20</h3><div class="legend" id="lg-soak"></div><div id="c-soak"></div><p class="take" id="t-soak"></p></figure>
+    <div class="tablewrap"><table id="tbl-be"></table></div>
+  </section>
+
+  <section>
+    <h2>Frontend</h2>
+    <p>Production build (<code>vite build</code>) served by <code>vite preview</code> and loaded in headless Chrome through the DevTools protocol. Each page load is the median of several cold-cache runs. The phone profile throttles the CPU 4x and the network to Slow&nbsp;4G (150&nbsp;ms RTT, 1.6&nbsp;Mbps).</p>
+    <div class="grid2">
+      <figure><h3>Largest Contentful Paint by page</h3><div class="legend" id="lg-lcp"></div><div id="c-lcp"></div><p class="take" id="t-lcp"></p></figure>
+      <figure><h3>Main-thread script time during load</h3><div class="legend" id="lg-script"></div><div id="c-script"></div><p class="take" id="t-script"></p></figure>
+    </div>
+    <div class="grid2">
+      <figure><h3>Bundle size by asset type</h3><div class="legend" id="lg-bundle"></div><div id="c-bundle"></div><p class="take" id="t-bundle"></p></figure>
+      <figure><h3>JS heap after load</h3><div class="legend" id="lg-heap"></div><div id="c-heap"></div><p class="take" id="t-heap"></p></figure>
+    </div>
+    <div class="grid2">
+      <figure><h3>Leak check: JS heap after GC, per navigation cycle</h3><div id="c-leak"></div><p class="take" id="t-leak"></p></figure>
+      <figure><h3>Leak check: DOM nodes after GC, per cycle</h3><div id="c-nodes"></div><p class="take" id="t-nodes"></p></figure>
+    </div>
+    <figure><h3>Main-thread CPU busy while clicking through all pages</h3><div class="legend" id="lg-busy"></div><div id="c-busy"></div><p class="take" id="t-busy"></p></figure>
+    <div class="grid2">
+      <figure><h3>Scrolling frame rate</h3><div class="legend" id="lg-fps"></div><div id="c-fps"></div><p class="take" id="t-fps"></p></figure>
+      <figure><h3>Playground: send to reply on screen</h3><div id="c-pg"></div><p class="take" id="t-pg"></p></figure>
+    </div>
+    <div class="tablewrap"><table id="tbl-fe"></table></div>
+  </section>
+
+  <section class="method">
+    <h2>How this was measured</h2>
+    <ul id="method"></ul>
+  </section>
+</div>
+
+<script>
+const DATA = /*__DATA__*/null;
+const B = DATA.backend, F = DATA.frontend;
+const $ = (id) => document.getElementById(id);
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const fmt = (x, d = 0) => Number(x).toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: d });
+const NS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs = {}, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function niceMax(v) { if (v <= 0) return 1; const p = 10 ** Math.floor(Math.log10(v)); const n = v / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p; }
+function legend(id, items) { $(id).innerHTML = items.map(([name, color, kind]) => `<span><i class="${kind || ''}" style="background:${color}"></i>${name}</span>`).join(''); }
+function tip(fig) { let t = fig.querySelector('.tip'); if (!t) { t = document.createElement('div'); t.className = 'tip'; t.hidden = true; fig.appendChild(t); } return t; }
+function placeTip(t, fig, x, y) { const fr = fig.getBoundingClientRect(); t.hidden = false; const w = t.offsetWidth; let left = x - fr.left + 14; if (left + w > fr.width - 4) left = x - fr.left - w - 14; t.style.left = Math.max(4, left) + 'px'; t.style.top = (y - fr.top - 10) + 'px'; }
+
+// Line chart with crosshair tooltip. series: [{name, color, pts:[[x,y]]}]
+function lineChart(id, { series, xUnit = 's', yUnit = '', yMax, bands = [], ref, h = 240, area = false, xFmt = (x) => fmt(x) + xUnit }) {
+  const host = $(id); host.innerHTML = '';
+  const W = 1000, H = h, m = { l: 52, r: 14, t: bands.length ? 26 : 10, b: 26 };
+  const xs = series.flatMap((s) => s.pts.map((p) => p[0]));
+  const x0 = Math.min(...xs), x1 = Math.max(...xs);
+  const ymax = yMax ?? niceMax(Math.max(...series.flatMap((s) => s.pts.map((p) => p[1])), ref ? ref.y : 0) * 1.05);
+  const X = (x) => m.l + ((x - x0) / (x1 - x0 || 1)) * (W - m.l - m.r);
+  const Y = (y) => H - m.b - (Math.min(y, ymax) / ymax) * (H - m.t - m.b);
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, class: 'chart', role: 'img' }, host);
+  bands.forEach((b, i) => {
+    el('rect', { x: X(b.from), y: m.t, width: Math.max(1, X(b.to) - X(b.from)), height: H - m.t - m.b, fill: css('--band'), opacity: i % 2 ? 0.55 : 1 }, svg);
+    if (X(b.to) - X(b.from) > 26) { const t = el('text', { x: (X(b.from) + X(b.to)) / 2, y: m.t - 8, 'text-anchor': 'middle', class: 'bandlbl' }, svg); t.textContent = b.short; }
+  });
+  for (let i = 0; i <= 4; i++) { const v = (ymax / 4) * i; el('line', { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), class: 'gl' }, svg); const t = el('text', { x: m.l - 8, y: Y(v) + 4, 'text-anchor': 'end' }, svg); t.textContent = fmt(v, v < 10 && ymax < 10 ? 1 : 0) + yUnit; }
+  const ticks = 6; for (let i = 0; i <= ticks; i++) { const v = x0 + ((x1 - x0) / ticks) * i; const t = el('text', { x: X(v), y: H - 6, 'text-anchor': i === 0 ? 'start' : i === ticks ? 'end' : 'middle' }, svg); t.textContent = xFmt(v); }
+  if (ref) { el('line', { x1: m.l, x2: W - m.r, y1: Y(ref.y), y2: Y(ref.y), stroke: css('--fg-3'), 'stroke-dasharray': '5 4', 'stroke-width': 1.5 }, svg); const t = el('text', { x: W - m.r, y: Y(ref.y) - 6, 'text-anchor': 'end' }, svg); t.textContent = ref.label; }
+  series.forEach((s) => {
+    const d = s.pts.map((p, i) => `${i ? 'L' : 'M'}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join('');
+    if (area) el('path', { d: `${d}L${X(s.pts.at(-1)[0])},${Y(0)}L${X(s.pts[0][0])},${Y(0)}Z`, fill: s.color, opacity: 0.12 }, svg);
+    el('path', { d, fill: 'none', stroke: s.color, 'stroke-width': 2, 'stroke-linejoin': 'round' }, svg);
+    if (s.pts.length <= 40) s.pts.forEach((p) => el('circle', { cx: X(p[0]), cy: Y(p[1]), r: 4, fill: s.color, stroke: css('--surface'), 'stroke-width': 2 }, svg));
+  });
+  const cross = el('line', { y1: m.t, y2: H - m.b, stroke: css('--fg-3'), 'stroke-width': 1, opacity: 0 }, svg);
+  const hit = el('rect', { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: 'transparent' }, svg);
+  const fig = host.closest('figure'), t = tip(fig);
+  hit.addEventListener('pointermove', (e) => {
+    const r = svg.getBoundingClientRect(); const xv = x0 + ((e.clientX - r.left) / r.width * W - m.l) / (W - m.l - m.r) * (x1 - x0);
+    const near = series.map((s) => s.pts.reduce((a, p) => (Math.abs(p[0] - xv) < Math.abs(a[0] - xv) ? p : a)));
+    cross.setAttribute('x1', X(near[0][0])); cross.setAttribute('x2', X(near[0][0])); cross.setAttribute('opacity', 0.6);
+    const band = bands.find((b) => near[0][0] >= b.from && near[0][0] <= b.to);
+    t.innerHTML = `<b>${xFmt(near[0][0])}${band ? ' · ' + band.label : ''}</b><br>` + series.map((s, i) => `<i style="background:${s.color}"></i>${s.name}: ${fmt(near[i][1], 1)}${yUnit}`).join('<br>');
+    placeTip(t, fig, e.clientX, e.clientY);
+  });
+  hit.addEventListener('pointerleave', () => { t.hidden = true; cross.setAttribute('opacity', 0); });
+}
+
+// Grouped vertical bars. series: [{name, color, values:[]}]
+function barChart(id, { cats, series, yUnit = '', ref, h = 260, d = 0, yMax }) {
+  const host = $(id); host.innerHTML = '';
+  const W = 1000, H = h, m = { l: 56, r: 10, t: 14, b: 40 };
+  const ymax = yMax ?? niceMax(Math.max(...series.flatMap((s) => s.values), ref ? ref.y : 0) * 1.08);
+  const Y = (y) => H - m.b - (y / ymax) * (H - m.t - m.b);
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, class: 'chart', role: 'img' }, host);
+  for (let i = 0; i <= 4; i++) { const v = (ymax / 4) * i; el('line', { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), class: 'gl' }, svg); const t = el('text', { x: m.l - 8, y: Y(v) + 4, 'text-anchor': 'end' }, svg); t.textContent = fmt(v, ymax < 10 ? 1 : 0) + yUnit; }
+  const gw = (W - m.l - m.r) / cats.length, inner = gw * 0.72, bw = Math.min(46, (inner - 2 * (series.length - 1)) / series.length);
+  const fig = host.closest('figure'), t = tip(fig);
+  cats.forEach((c, ci) => {
+    const gx = m.l + gw * ci + (gw - (bw * series.length + 2 * (series.length - 1))) / 2;
+    series.forEach((s, si) => {
+      const v = s.values[ci], x = gx + si * (bw + 2), y = Y(v), hgt = Math.max(0, Y(0) - y), r = Math.min(4, bw / 2, hgt);
+      el('path', { d: `M${x},${Y(0)}V${y + r}Q${x},${y} ${x + r},${y}H${x + bw - r}Q${x + bw},${y} ${x + bw},${y + r}V${Y(0)}Z`, fill: s.color }, svg);
+      const hit = el('rect', { x: x - 1, y: m.t, width: bw + 2, height: H - m.t - m.b, fill: 'transparent' }, svg);
+      hit.addEventListener('pointermove', (e) => { t.innerHTML = `<b>${c}</b><br><i style="background:${s.color}"></i>${s.name}: ${fmt(v, d)}${yUnit}`; placeTip(t, fig, e.clientX, e.clientY); });
+      hit.addEventListener('pointerleave', () => { t.hidden = true; });
+    });
+    const lbl = el('text', { x: m.l + gw * ci + gw / 2, y: H - m.b + 18, 'text-anchor': 'middle' }, svg); lbl.textContent = c;
+  });
+  el('line', { x1: m.l, x2: W - m.r, y1: Y(0), y2: Y(0), class: 'ax' }, svg);
+  if (ref) { el('line', { x1: m.l, x2: W - m.r, y1: Y(ref.y), y2: Y(ref.y), stroke: css('--fg-3'), 'stroke-dasharray': '5 4', 'stroke-width': 1.5 }, svg); const tt = el('text', { x: W - m.r, y: Y(ref.y) - 6, 'text-anchor': 'end' }, svg); tt.textContent = ref.label; }
+}
+
+function render() {
+  const S1 = css('--s1'), S2 = css('--s2'), S3 = css('--s3'), S4 = css('--s4');
+  const sc = Object.fromEntries(B.scenarios.map((s) => [s.id, s]));
+  const SHORT = { product_create: 'create', health: 'health', dashboard_reads: 'reads', search: 'search', login: 'login', soak: 'soak' };
+  const bands = B.phases.map((p) => ({ ...p, short: SHORT[p.id] ?? (p.id.startsWith('chat_real') ? `AI×${p.c}` : `c${p.c}`) }));
+  const m = B.machine;
+  $('meta').innerHTML = `Run ${new Date(B.generatedAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })} · ${m.cpu.trim()} (${m.cores} threads) · ${m.memGB} GB RAM · Node ${m.node} · ${F.machine.browser}<br>Dataset: ${fmt(B.dataset.products)} products, ${fmt(B.dataset.orders)} orders in one store · mock OpenAI served ${fmt(B.mockCalls.embeddings)} embedding and ${fmt(B.mockCalls.chat)} chat calls`;
+
+  // ----- tiles -----
+  const real = B.scenarios.filter((s) => s.id.startsWith('chat_real'));
+  const real50 = real.find((s) => s.concurrency === 50) ?? real.at(-1);
+  const ladder = B.scenarios.filter((s) => /^chat_c\d+$/.test(s.id));
+  const peak = ladder.reduce((a, s) => (s.rps > a.rps ? s : a));
+  const rssPeak = Math.max(...B.samples.map((s) => s[2]));
+  const totalErr = B.scenarios.reduce((a, s) => a + s.errors, 0), totalReq = B.scenarios.reduce((a, s) => a + s.requests, 0);
+  const lcpMobile = Math.max(...F.pageLoads.filter((p) => p.profile === 'mobile' && p.route !== 'Login').map((p) => p.lcp));
+  const leakDelta = F.memory.at(-1).heapMB - F.memory[1].heapMB;
+  const pill = (ok, okTxt, badTxt, warn) => `<span class="pill ${ok ? 'good' : warn ? 'warn' : 'crit'}">${ok ? '✓ ' + okTxt : '! ' + badTxt}</span>`;
+  const tiles = [
+    [fmt(real50.p95 / 1000, 2), 's', `Chat p95 at ${real50.concurrency} concurrent customers, with realistic AI timing`, pill(real50.p95 < 2500, 'under 2.5 s target', 'over 2.5 s target')],
+    [fmt(peak.rps), 'msg/s', `Peak chat throughput (c=${peak.concurrency}, AI at 0 ms) — the backend's own ceiling`, ''],
+    [fmt(rssPeak), 'MB', 'Peak backend memory (RSS) across all tests', pill(rssPeak < 512, 'fits a 512 MB container', 'needs > 512 MB', true)],
+    [fmt(totalErr), 'errors', `out of ${fmt(totalReq)} requests`, pill(totalErr === 0, 'no failures', 'had failures')],
+    [fmt(lcpMobile / 1000, 2), 's', 'Slowest dashboard LCP on a throttled phone profile', pill(lcpMobile < 2500, 'good (< 2.5 s)', 'needs work (> 2.5 s)', lcpMobile < 4000)],
+    [(leakDelta >= 0 ? '+' : '') + fmt(leakDelta, 2), 'MB', `Dashboard heap change over ${F.cycles} full navigation cycles`, pill(leakDelta < 2, 'no leak seen', 'possible leak', true)],
+  ];
+  $('tiles').innerHTML = tiles.map(([v, u, k, p]) => `<div class="tile"><div class="v">${v}<small>${u}</small></div><div class="k">${k}</div>${p}</div>`).join('');
+
+  // ----- backend charts -----
+  const cpuPts = B.samples.map((s) => [s[0], s[1]]);
+  lineChart('c-cpu', { series: [{ name: 'CPU', color: S1, pts: cpuPts }], yUnit: '%', bands, area: true, h: 260 });
+  $('lg-cpu').innerHTML = '<span>Bands: c1–c100 = chat at that concurrency with instant AI; AI×N = chat with realistic AI latency. Hover for details. 100% = one full core.</span>';
+  const busiest = B.scenarios.reduce((a, s) => (s.cpuAvg > a.cpuAvg ? s : a));
+  $('t-cpu').textContent = `Busiest phase: ${busiest.label} at ${fmt(busiest.cpuAvg)}% of a core on average (peak ${fmt(busiest.cpuMax)}%). With realistic AI latency the backend spends most of its time waiting, so CPU stays low even at 100 concurrent chats.`;
+
+  lineChart('c-mem', { series: [{ name: 'RSS', color: S1, pts: B.samples.map((s) => [s[0], s[2]]) }, { name: 'JS heap used', color: S2, pts: B.samples.map((s) => [s[0], s[3]]) }], yUnit: ' MB', bands, h: 240 });
+  legend('lg-mem', [['RSS (total process memory)', S1], ['JS heap used', S2]]);
+  const rssStart = B.samples[0][2], rssEnd = B.samples.at(-1)[2];
+  $('t-mem').textContent = `RSS went from ${fmt(rssStart)} MB at start to a ${fmt(rssPeak)} MB peak and ended at ${fmt(rssEnd)} MB. The heap rises under load and drops back after garbage collection between phases.`;
+
+  lineChart('c-eld', { series: [{ name: 'Event-loop delay p99', color: S4, pts: B.samples.map((s) => [s[0], s[4]]) }], yUnit: ' ms', bands, h: 200 });
+  const eldWorst = B.scenarios.reduce((a, s) => (s.eldP99 > a.eldP99 ? s : a));
+  $('t-eld').textContent = `Worst: ${fmt(eldWorst.eldP99, 1)} ms during "${eldWorst.label}". Under ~50 ms means the event loop never stalled long enough for users to notice.`;
+
+  const lc = ladder.map((s) => s.concurrency);
+  lineChart('c-ladder-rps', { series: [{ name: 'Throughput', color: S1, pts: ladder.map((s) => [s.concurrency, s.rps]) }], xUnit: '', yUnit: '/s', h: 220, xFmt: (x) => 'c=' + fmt(x) });
+  $('t-ladder-rps').textContent = `Throughput levels off near ${fmt(peak.rps)} chat messages/s. Past that point more concurrency only adds queueing.`;
+  lineChart('c-ladder-lat', { series: [['p50', S1, 'p50'], ['p95', S2, 'p95'], ['p99', S3, 'p99']].map(([n, c, k]) => ({ name: n, color: c, pts: ladder.map((s) => [s.concurrency, s[k]]) })), xUnit: '', yUnit: ' ms', h: 220, xFmt: (x) => 'c=' + fmt(x) });
+  legend('lg-ladder-lat', [['p50', S1], ['p95', S2], ['p99', S3]]);
+  const l1 = ladder[0];
+  $('t-ladder-lat').textContent = `A single chat takes ${fmt(l1.p50)} ms of backend time when the AI answers instantly. Latency grows roughly linearly once throughput is saturated.`;
+
+  barChart('c-real', { cats: real.map((s) => `c=${s.concurrency}`), series: [['p50', S1, 'p50'], ['p95', S2, 'p95'], ['p99', S3, 'p99']].map(([n, c, k]) => ({ name: n, color: c, values: real.map((s) => s[k] / 1000) })), yUnit: ' s', d: 2, ref: { y: 2.5, label: '2.5 s target' }, h: 240 });
+  legend('lg-real', [['p50', S1, 'sq'], ['p95', S2, 'sq'], ['p99', S3, 'sq'], ['target', '', 'dash']]);
+  $('t-real').textContent = `With the mock set to 150 ms per embedding and 900 ms per LLM call (±20%), ${real.every((s) => s.p95 < 2500) ? 'every tested concurrency stays under' : 'not every concurrency stays under'} the 2.5 s target at p95. About 1.05 s of each reply is simulated AI time; the rest is backend work.`;
+
+  const eps = ['health', 'dashboard_reads', 'product_create', 'search', 'login'].map((id) => sc[id]).filter(Boolean);
+  const EPN = { health: 'health', dashboard_reads: 'dashboard reads', product_create: 'create product', search: 'search', login: 'login' };
+  barChart('c-ep', { cats: eps.map((s) => EPN[s.id]), series: [['p50', S1, 'p50'], ['p95', S2, 'p95'], ['p99', S3, 'p99']].map(([n, c, k]) => ({ name: n, color: c, values: eps.map((s) => s[k]) })), yUnit: ' ms', h: 240, d: 1 });
+  legend('lg-ep', [['p50', S1, 'sq'], ['p95', S2, 'sq'], ['p99', S3, 'sq']]);
+  $('t-ep').textContent = `Search is the slowest endpoint (p50 ${fmt(sc.search.p50)} ms at c=25) even though embedding and the pgvector query each take a few ms. See the first finding for why.`;
+
+  const soak = sc.soak; const soakS = B.samples.filter((s) => s[0] >= B.phases.find((p) => p.id === 'soak').from && s[0] <= B.phases.find((p) => p.id === 'soak').to);
+  const sx0 = soakS[0][0];
+  lineChart('c-soak', { series: [{ name: 'RSS', color: S1, pts: soakS.map((s) => [s[0] - sx0, s[2]]) }, { name: 'JS heap used', color: S2, pts: soakS.map((s) => [s[0] - sx0, s[3]]) }], yUnit: ' MB', h: 220 });
+  legend('lg-soak', [['RSS', S1], ['JS heap used', S2]]);
+  const half = Math.floor(soakS.length / 2); const avgH = (a) => a.reduce((x, s) => x + s[3], 0) / a.length;
+  $('t-soak').textContent = `${fmt(soak.requests)} chat messages in 90 s. Average heap was ${fmt(avgH(soakS.slice(0, half)), 1)} MB in the first half and ${fmt(avgH(soakS.slice(half)), 1)} MB in the second. The heap swings with garbage collection and does not climb steadily.`;
+
+  $('tbl-be').innerHTML = `<thead><tr><th>Scenario</th><th>Conc.</th><th>Requests</th><th>Errors</th><th>req/s</th><th>p50 ms</th><th>p95 ms</th><th>p99 ms</th><th>CPU avg</th><th>CPU max</th><th>Heap max MB</th><th>ELD p99 ms</th></tr></thead><tbody>` +
+    B.scenarios.map((s) => `<tr><td>${s.label}</td><td>${s.concurrency}</td><td>${fmt(s.requests)}</td><td>${fmt(s.errors)}</td><td>${fmt(s.rps, 1)}</td><td>${fmt(s.p50, 1)}</td><td>${fmt(s.p95, 1)}</td><td>${fmt(s.p99, 1)}</td><td>${fmt(s.cpuAvg)}%</td><td>${fmt(s.cpuMax)}%</td><td>${fmt(s.heapMax, 1)}</td><td>${fmt(s.eldP99, 1)}</td></tr>`).join('') + '</tbody>';
+
+  // ----- frontend charts -----
+  const routes = [...new Set(F.pageLoads.map((p) => p.route))];
+  const pl = (prof, k) => routes.map((r) => F.pageLoads.find((p) => p.profile === prof && p.route === r)[k]);
+  barChart('c-lcp', { cats: routes, series: [{ name: 'Desktop', color: S1, values: pl('desktop', 'lcp').map((v) => v / 1000) }, { name: 'Phone (4x CPU, Slow 4G)', color: S2, values: pl('mobile', 'lcp').map((v) => v / 1000) }], yUnit: ' s', d: 2, ref: { y: 2.5, label: 'good LCP < 2.5 s' } });
+  legend('lg-lcp', [['Desktop', S1, 'sq'], ['Phone (4x CPU, Slow 4G)', S2, 'sq']]);
+  const worstLcp = F.pageLoads.filter((p) => p.profile === 'mobile').reduce((a, p) => (p.lcp > a.lcp ? p : a));
+  $('t-lcp').textContent = `Desktop pages paint in ${fmt(Math.min(...pl('desktop', 'lcp')))}–${fmt(Math.max(...pl('desktop', 'lcp')))} ms. On the phone profile the slowest is ${worstLcp.route} at ${fmt(worstLcp.lcp / 1000, 2)} s, mostly network time for the bundle plus the API round trips that follow.`;
+
+  barChart('c-script', { cats: routes, series: [{ name: 'Desktop', color: S1, values: pl('desktop', 'scriptMs') }, { name: 'Phone (4x CPU)', color: S2, values: pl('mobile', 'scriptMs') }], yUnit: ' ms' });
+  legend('lg-script', [['Desktop', S1, 'sq'], ['Phone (4x CPU)', S2, 'sq']]);
+  const tbtMax = Math.max(...pl('mobile', 'tbt'));
+  $('t-script').textContent = `JavaScript execution during load. Total Blocking Time on the phone profile peaks at ${fmt(tbtMax)} ms (good is under 200 ms).`;
+
+  const types = ['JavaScript', 'CSS', 'Fonts'];
+  const sumT = (t, k) => F.bundle.filter((b) => b.type === t).reduce((a, b) => a + b[k], 0) / 1024;
+  barChart('c-bundle', { cats: types, series: [{ name: 'Raw', color: S1, values: types.map((t) => sumT(t, 'raw')) }, { name: 'Gzip (sent over network)', color: S2, values: types.map((t) => sumT(t, 'gzip')) }], yUnit: ' KB', h: 220 });
+  legend('lg-bundle', [['Raw', S1, 'sq'], ['Gzip (sent over network)', S2, 'sq']]);
+  const js = F.bundle.filter((b) => b.type === 'JavaScript');
+  $('t-bundle').textContent = `${js.length} JS file${js.length > 1 ? 's' : ''}, ${fmt(sumT('JavaScript', 'raw'))} KB raw / ${fmt(sumT('JavaScript', 'gzip'))} KB gzipped. Fonts total ${fmt(sumT('Fonts', 'raw'))} KB across ${F.bundle.filter((b) => b.type === 'Fonts').length} files, but a browser only downloads the subsets a page uses.`;
+
+  barChart('c-heap', { cats: routes, series: [{ name: 'Desktop', color: S1, values: pl('desktop', 'jsHeapMB') }, { name: 'Phone', color: S2, values: pl('mobile', 'jsHeapMB') }], yUnit: ' MB', d: 1, h: 220 });
+  legend('lg-heap', [['Desktop', S1, 'sq'], ['Phone', S2, 'sq']]);
+  $('t-heap').textContent = `JS heap in use right after each page loads: ${fmt(Math.min(...pl('desktop', 'jsHeapMB')), 1)}–${fmt(Math.max(...pl('desktop', 'jsHeapMB')), 1)} MB. That is small for a React dashboard.`;
+
+  lineChart('c-leak', { series: [{ name: 'Heap after GC', color: S1, pts: F.memory.map((x) => [x.cycle, x.heapMB]) }], xUnit: '', yUnit: ' MB', h: 200, xFmt: (x) => 'cycle ' + fmt(x), yMax: niceMax(Math.max(...F.memory.map((x) => x.heapMB)) * 1.3) });
+  $('t-leak').textContent = `Each cycle clicks through all 6 dashboard pages, then forces garbage collection. Heap: ${fmt(F.memory[1].heapMB, 2)} MB after cycle 1, ${fmt(F.memory.at(-1).heapMB, 2)} MB after cycle ${F.cycles}. Cycle 0 is warm-up, when TanStack Query first fills its cache.`;
+  lineChart('c-nodes', { series: [{ name: 'DOM nodes', color: S3, pts: F.memory.map((x) => [x.cycle, x.nodes]) }], xUnit: '', h: 200, xFmt: (x) => 'cycle ' + fmt(x), yMax: niceMax(Math.max(...F.memory.map((x) => x.nodes)) * 1.3) });
+  $('t-nodes').textContent = `DOM nodes: ${fmt(F.memory[1].nodes)} → ${fmt(F.memory.at(-1).nodes)}. Event listeners: ${fmt(F.memory[1].listeners)} → ${fmt(F.memory.at(-1).listeners)}. Flat lines mean unmounted pages are cleaned up.`;
+
+  lineChart('c-busy', { series: [{ name: 'Main thread busy', color: S1, pts: F.cpuTimeline.map((x) => [x.t, x.busyPct]) }, { name: 'of which JS', color: S2, pts: F.cpuTimeline.map((x) => [x.t, x.scriptPct]) }], yUnit: '%', yMax: 100, h: 200, area: false });
+  legend('lg-busy', [['Main thread busy (all tasks)', S1], ['JavaScript only', S2]]);
+  const busyAvg = F.cpuTimeline.reduce((a, x) => a + x.busyPct, 0) / F.cpuTimeline.length;
+  $('t-busy').textContent = `Averaged ${fmt(busyAvg)}% busy over ${fmt(F.cpuTimeline.at(-1).t)} s of non-stop page switching (desktop, no throttling). Spikes are route changes that render new tables or charts.`;
+
+  const fr = [...new Set(F.scroll.map((s) => s.route))];
+  const fs = (p) => fr.map((r) => F.scroll.find((s) => s.profile === p && s.route === r).fps);
+  barChart('c-fps', { cats: fr, series: [{ name: 'Desktop', color: S1, values: fs('desktop') }, { name: 'Phone (4x CPU)', color: S2, values: fs('mobile') }], yUnit: ' fps', h: 220, ref: { y: 60, label: '60 fps' }, yMax: 75 });
+  legend('lg-fps', [['Desktop', S1, 'sq'], ['Phone (4x CPU)', S2, 'sq']]);
+  const jankMax = Math.max(...F.scroll.map((s) => s.jankPct));
+  $('t-fps').textContent = `Frames measured with requestAnimationFrame during synthetic scroll gestures. Worst case: ${fmt(jankMax, 1)}% of frames took longer than 25 ms.`;
+
+  lineChart('c-pg', { series: [{ name: 'Send → reply', color: S1, pts: F.playground.map((p) => [p.i, p.ms]) }], xUnit: '', yUnit: ' ms', h: 200, xFmt: (x) => 'msg ' + fmt(x), ref: { y: 2500, label: '2.5 s target' } });
+  const pgMed = [...F.playground.map((p) => p.ms)].sort((a, b) => a - b)[Math.floor(F.playground.length / 2)];
+  $('t-pg').textContent = `Median ${fmt(pgMed)} ms from pressing Send to the bot's bubble rendering, with the mock at realistic AI latency. This is the full browser → API → mock AI → DB → React render loop.`;
+
+  $('tbl-fe').innerHTML = `<thead><tr><th>Page · profile</th><th>TTFB</th><th>FCP</th><th>LCP</th><th>CLS</th><th>TBT</th><th>Script</th><th>Layout</th><th>Style</th><th>Requests</th><th>Transfer KB</th><th>DOM nodes</th><th>Heap MB</th></tr></thead><tbody>` +
+    F.pageLoads.map((p) => `<tr><td>${p.route} · ${p.profile === 'desktop' ? 'desktop' : 'phone'}</td><td>${fmt(p.ttfb)}</td><td>${fmt(p.fcp)}</td><td>${fmt(p.lcp)}</td><td>${fmt(p.cls, 3)}</td><td>${fmt(p.tbt)}</td><td>${fmt(p.scriptMs)}</td><td>${fmt(p.layoutMs)}</td><td>${fmt(p.styleMs)}</td><td>${fmt(p.requests)}</td><td>${fmt(p.transferKB)}</td><td>${fmt(p.domNodes)}</td><td>${fmt(p.jsHeapMB, 1)}</td></tr>`).join('') + '</tbody>';
+
+  $('method').innerHTML = [
+    'OpenAI mock (<code>perf/mock-openai.mjs</code>): implements <code>/v1/embeddings</code> (deterministic hashed 768-dim vectors) and <code>/v1/chat/completions</code> (a valid chat-turn JSON reply citing a retrieved product). The backend uses it through the standard <code>OPENAI_BASE_URL</code> variable. No backend code was changed.',
+    'Backend load (<code>perf/backend/run.mjs</code>): closed-loop virtual users with keep-alive <code>fetch</code>, run in a separate process. CPU, RSS, heap and event-loop delay come from a preload (<code>sampler.cjs</code>) inside the backend process.',
+    'Database: a dedicated <code>pgvector/pgvector:pg16</code> container on port 5433 (<code>astro_perf</code>), wiped and reseeded on each run. The 3,000 orders are synthetic rows inserted with SQL.',
+    `Frontend (<code>perf/frontend/run.mjs</code>): headless ${F.machine.browser} driven over the DevTools protocol. Web vitals come from PerformanceObserver, and script/layout/style time and heap from <code>Performance.getMetrics</code>.`,
+    'Caveat: everything ran on one Windows desktop with Postgres in Docker Desktop, so load generator, backend, database and browser shared the same CPU. Absolute numbers will differ on a Linux server. Use them for relative comparison and regression tracking.',
+    'Re-run: <code>node perf/backend/run.mjs</code> → <code>node perf/frontend/run.mjs</code> → <code>node perf/report/build.mjs</code>.',
+  ].map((x) => `<li>${x}</li>`).join('');
+
+  $('findings').innerHTML = (window.FINDINGS || []).map(([sev, title, body]) => `<li><span class="pill ${sev}">${sev === 'good' ? '✓ healthy' : sev === 'warn' ? '! improve' : '!! fix'}</span><h3>${title}</h3><p>${body}</p></li>`).join('');
+}
+</script>
+<script>
+// Findings written from the measured results (see perf/README.md).
+window.FINDINGS = /*__FINDINGS__*/[];
+render();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', render);
+new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+</script>

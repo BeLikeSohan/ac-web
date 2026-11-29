@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="320" viewBox="0 0 640 320" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif">
+<rect width="640" height="320" fill="#ffffff"/>
+<text x="16.0" y="26.0" font-size="15" fill="#16181c" text-anchor="start" font-weight="700" >End-to-end chat latency with realistic AI timing</text>
+<text x="16.0" y="44.0" font-size="11.5" fill="#4a4f57" text-anchor="start" font-weight="400" >Mock OpenAI: 150 ms per embedding + 900 ms per LLM reply (±20%).</text>
+<rect x="16" y="57" width="10" height="10" rx="2" fill="#2a78d6"/>
+<text x="31.0" y="66.0" font-size="11" fill="#4a4f57" text-anchor="start" font-weight="400" >p50</text>
+<rect x="67.48" y="57" width="10" height="10" rx="2" fill="#eb6834"/>
+<text x="82.5" y="66.0" font-size="11" fill="#4a4f57" text-anchor="start" font-weight="400" >p95</text>
+<rect x="118.96000000000001" y="57" width="10" height="10" rx="2" fill="#1baf7a"/>
+<text x="134.0" y="66.0" font-size="11" fill="#4a4f57" text-anchor="start" font-weight="400" >p99</text>
+<line x1="170.44" x2="186.44" y1="62" y2="62" stroke="#8a9099" stroke-width="1.5" stroke-dasharray="4 3"/>
+<text x="191.4" y="66.0" font-size="11" fill="#4a4f57" text-anchor="start" font-weight="400" >2.5 s target</text>
+<line x1="58" x2="626" y1="286.0" y2="286.0" stroke="#b9bec5" stroke-width="1"/>
+<text x="51.0" y="290.0" font-size="11" fill="#737a84" text-anchor="end" font-weight="400" >0 s</text>
+<line x1="58" x2="626" y1="236.5" y2="236.5" stroke="#e6e8eb" stroke-width="1"/>
+<text x="51.0" y="240.5" font-size="11" fill="#737a84" text-anchor="end" font-weight="400" >1 s</text>
+<line x1="58" x2="626" y1="187.0" y2="187.0" stroke="#e6e8eb" stroke-width="1"/>
+<text x="51.0" y="191.0" font-size="11" fill="#737a84" text-anchor="end" font-weight="400" >2 s</text>
+<line x1="58" x2="626" y1="137.5" y2="137.5" stroke="#e6e8eb" stroke-width="1"/>
+<text x="51.0" y="141.5" font-size="11" fill="#737a84" text-anchor="end" font-weight="400" >3 s</text>
+<line x1="58" x2="626" y1="88.0" y2="88.0" stroke="#e6e8eb" stroke-width="1"/>
+<text x="51.0" y="92.0" font-size="11" fill="#737a84" text-anchor="end" font-weight="400" >4 s</text>
+<line x1="58" x2="626" y1="162.3" y2="162.3" stroke="#8a9099" stroke-width="1.5" stroke-dasharray="5 4"/>
+<path d="M99.7,286.0V228.5Q99.7,225.5 102.7,225.5H130.7Q133.7,225.5 133.7,228.5V286.0Z" fill="#2a78d6"/>
+<text x="116.7" y="221.5" font-size="9.5" fill="#4a4f57" text-anchor="middle" font-weight="400" stroke="#ffffff" stroke-width="3" paint-order="stroke">1.22</text>
+<path d="M135.7,286.0V221.2Q135.7,218.2 138.7,218.2H166.7Q169.7,218.2 169.7,221.2V286.0Z" fill="#eb6834"/>
+<text x="152.7" y="214.2" font-size="9.5" fill="#4a4f57" text-anchor="middle" font-weight="400" stroke="#ffffff" stroke-width="3" paint-order="stroke">1.37</text>
+<path d="M171.7,286.0V220.2Q171.7,217.2 174.7,217.2H202.7Q205.7,217.2 205.7,220.2V286.0Z" fill="#1baf7a"/>
+<text x="188.7" y="213.2" font-size="9.5" fill="#4a4f57" text-anchor="middle" font-weight="400" stroke="#ffffff" stroke-width="3" paint-order="stroke">1.39</text>
+<text x="152.7" y="302.0" font-size="11" fill="#4a4f57" text-anchor="middle" font-weight="400" >10 concurrent</text>
+<path d="M289.0,286.0V229.9Q289.0,226.9 292.0,226.9H320.0Q323.0,226.9 323.0,229.9V286.0Z" fill="#2a78d6"/>
+<text x="306.0" y="222.9" font-size="9.5" fill="#4a4f57" text-anchor="middle" font-weight="400" stroke="#ffffff" stroke-width="3" paint-order="stroke">1.19</text>
+<path d="M325.0,286.0V218.6Q325.0,215.6 328.0,215.6H356.0Q359.0,215.6 359.0,218.6V286.0Z" fill="#eb6834"/>
+<text x="342.0" y="211.6" font-size="9.5" fill="#4a4f57" text-anchor="middle" font-weight="400" stroke="#ffffff" stroke-width="3" paint-order="stroke">1.42</text>
+<path d="M361.0,286.0V198.5Q361.0,195.5 364.0,195.5H392.0Q395.0,195.5 395.0,198.5V286.0Z" fill="#1baf7a"/>
+<text x="378.0" y="191.5" font-size="9.5" fill="#4a4f57" text-anchor="middle" font-weight="400" stroke="#ffffff" stroke-width="3" paint-order="stroke">1.83</text>
+<text x="342.0" y="302.0" font-size="11" fill="#4a4f57" text-anchor="middle" font-weight="400" >50 concurrent</text>
+<path d="M478.3,286.0V210.4Q478.3,207.4 481.3,207.4H509.3Q512.3,207.4 512.3,210.4V286.0Z" fill="#2a78d6"/>
+<text x="495.3" y="203.4" font-size="9.5" fill="#4a4f57" text-anchor="middle" font-weight="400" stroke="#ffffff" stroke-width="3" paint-order="stroke">1.59</text>
+<path d="M514.3,286.0V187.0Q514.3,184.0 517.3,184.0H545.3Q548.3,184.0 548.3,187.0V286.0Z" fill="#eb6834"/>
+<text x="531.3" y="180.0" font-size="9.5" fill="#4a4f57" text-anchor="middle" font-weight="400" stroke="#ffffff" stroke-width="3" paint-order="stroke">2.06</text>
+<path d="M550.3,286.0V156.1Q550.3,153.1 553.3,153.1H581.3Q584.3,153.1 584.3,156.1V286.0Z" fill="#1baf7a"/>
+<text x="567.3" y="149.1" font-size="9.5" fill="#4a4f57" text-anchor="middle" font-weight="400" stroke="#ffffff" stroke-width="3" paint-order="stroke">2.68</text>
+<text x="531.3" y="302.0" font-size="11" fill="#4a4f57" text-anchor="middle" font-weight="400" >100 concurrent</text>
+</svg>

@@ -1,0 +1,35 @@
+# Figure descriptions
+
+**Figure 1: Backend CPU usage during the load test.** This figure shows the backend's CPU use, as a percentage of one core, for each test phase in turn (shaded bands). Simple endpoints such as health checks and dashboard reads keep about one core busy (~105%). The chat pipeline uses only about 50% of a core even at its highest throughput, which shows that chat is limited by waiting on I/O rather than by computation. With realistic AI latency (the AI×N bands), CPU drops further, to 6–37%, because most of the time is spent waiting for the AI service. The one large spike is login, which reaches about 400%, because bcrypt password hashing deliberately runs in parallel on four worker threads.
+
+**Figure 2: Backend memory during the load test.** This figure tracks total process memory (RSS) and JavaScript heap usage across the whole test. RSS starts at about 101 MB, peaks at about 233 MB under the heaviest load, and falls back to about 137 MB afterwards. The heap rises during each phase and drops again after garbage collection. There is no steady upward trend, so the backend fits comfortably in a 512 MB container.
+
+**Figure 3: Backend event-loop delay.** This figure plots the 99th-percentile delay of the Node.js event loop, which measures how long incoming work waits before the server can process it. Across every phase the delay stayed at about 26 ms or less, below the roughly 50 ms at which users notice lag. The server stayed responsive even under the heaviest load.
+
+**Figure 4: Chat throughput vs concurrency.** This figure shows how many chat messages per second the backend processed as the number of simultaneous chat sessions rose from 1 to 100. The AI mock answered instantly, so the figure measures the backend's own capacity. Throughput grows almost linearly up to 10 sessions (82 messages/s) and then levels off at about 90 messages/s. CPU was not saturated at that point, which points to the database connection pool (10 connections) as the limiting factor.
+
+**Figure 5: Chat latency vs concurrency.** This figure shows median (p50), p95 and p99 response times for the same test as Figure 4. Latency stays flat at about 120–140 ms up to 10 concurrent sessions. Beyond that it grows roughly linearly, reaching a median of 1.18 s at 100 sessions, because requests queue once throughput has peaked.
+
+**Figure 6: End-to-end chat latency with realistic AI timing.** This figure repeats the chat test with the mock adding realistic OpenAI delays: 150 ms per embedding and 900 ms per LLM reply. At 10 and 50 concurrent customers, p95 latency is 1.37 s and 1.42 s, well within the 2.5 s target. At 100 concurrent customers, p95 rises to 2.06 s and p99 to 2.68 s, so the slowest 1% of replies exceed the target at that load.
+
+**Figure 7: Latency by endpoint.** This figure compares response times across the main API endpoints under load. Health checks (p50 21 ms), dashboard reads (37 ms) and product creation (57 ms) are fast. Login (142 ms) is slow by design because of password hashing. Search is the slowest (236 ms). This is mainly because the 768-dimension query vector is sent to PostgreSQL as a large text parameter several times per search, which adds a fixed delay in this test environment.
+
+**Figure 8: Backend memory during a 90-second soak test.** This figure shows memory while the backend processed 8,309 chat messages at 20 concurrent sessions for 90 seconds. The heap rises and falls with garbage collection around an average of about 47 MB, and RSS stays below about 143 MB. Memory did not grow over time, so no memory leak was observed on the backend.
+
+**Figure 9: Largest Contentful Paint by page.** This figure shows how long each dashboard page takes to display its main content after a cold load. On desktop every page loads in 0.14–0.30 s. On a simulated mid-range phone (4x slower CPU, Slow 4G network), pages take 2.2–2.3 s, just inside the 2.5 s "good" threshold. The exception is the Overview page, at 2.8 s, which is slower because of its analytics charts.
+
+**Figure 10: Main-thread JavaScript time during page load.** This figure shows how much JavaScript execution each page needs while loading. Most pages need 24–39 ms on desktop and 144–227 ms on the throttled phone. The Overview page needs 207 ms on desktop and about 1.2 s on the phone, mostly to draw the analytics charts. That makes it the clearest candidate for optimisation.
+
+**Figure 11: Dashboard bundle size by asset type.** This figure breaks the production build down into JavaScript, CSS and fonts, before and after gzip compression. The application ships as a single 840 KB JavaScript file (249 KB compressed), so every page must download all of it before it can render. Splitting the code by page would reduce this. CSS is small (57 KB, 10 KB compressed). The 23 font files (about 795 KB) are only downloaded when a page uses them.
+
+**Figure 12: JS heap after page load.** This figure shows the JavaScript memory in use immediately after each page finishes loading. Every page uses between 5.5 and 14.6 MB, which is small for a React dashboard. The Overview page uses the most because of its charts.
+
+**Figure 13: Memory leak check: JS heap per navigation cycle.** In this test the browser clicked through all six dashboard pages 15 times in a row and forced garbage collection after each cycle. The heap grows slowly from 9.3 MB to about 11.0 MB over the first ten cycles and then stays flat. That pattern is the data cache filling up, not a memory leak.
+
+**Figure 14: Memory leak check: DOM nodes per navigation cycle.** This figure tracks the number of DOM elements remaining after each navigation cycle in the same test as Figure 13. The count stays at exactly 1,036 nodes in every cycle, and event listeners stay at 1,253. This confirms that pages are fully cleaned up when the user navigates away.
+
+**Figure 15: Browser main-thread CPU while navigating.** This figure shows how busy the browser's main thread was while the test switched between dashboard pages continuously. It averaged about 13.5% busy. Short spikes appear when a new page renders its tables or charts, and the thread is idle the rest of the time. The interface therefore stays responsive to user input during navigation.
+
+**Figure 16: Scrolling frame rate.** This figure shows the frame rate while scrolling the Overview, Products and Orders pages, on desktop and with the CPU throttled 4x. Every case stayed at the display's full refresh rate of about 144 fps, and fewer than 0.1% of frames took longer than 25 ms. Scrolling was smooth with no visible stutter.
+
+**Figure 17: Playground: send to reply on screen.** This figure measures the full round trip for each of 12 test messages in the bot playground, from pressing Send to the bot's reply appearing on screen. Each round trip goes from the browser to the API, the mock AI with realistic delays, the database, and back to the rendered React UI. Times ranged from 1.04 s to 1.37 s, with a median of 1.24 s, all within the 2.5 s target.

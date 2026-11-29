@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="320" viewBox="0 0 640 320" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif">
+<rect width="640" height="320" fill="#ffffff"/>
+<text x="16.0" y="26.0" font-size="15" fill="#16181c" text-anchor="start" font-weight="700" >Main-thread JavaScript time during page load</text>
+<text x="16.0" y="44.0" font-size="11.5" fill="#4a4f57" text-anchor="start" font-weight="400" >Script execution per cold page load, median of 3 runs.</text>
+<rect x="16" y="57" width="10" height="10" rx="2" fill="#2a78d6"/>
+<text x="31.0" y="66.0" font-size="11" fill="#4a4f57" text-anchor="start" font-weight="400" >Desktop</text>
+<rect x="92.12" y="57" width="10" height="10" rx="2" fill="#eb6834"/>
+<text x="107.1" y="66.0" font-size="11" fill="#4a4f57" text-anchor="start" font-weight="400" >Phone (4x CPU)</text>
+<line x1="58" x2="626" y1="286.0" y2="286.0" stroke="#b9bec5" stroke-width="1"/>
+<text x="51.0" y="290.0" font-size="11" fill="#737a84" text-anchor="end" font-weight="400" >0 ms</text>
+<line x1="58" x2="626" y1="220.0" y2="220.0" stroke="#e6e8eb" stroke-width="1"/>
+<text x="51.0" y="224.0" font-size="11" fill="#737a84" text-anchor="end" font-weight="400" >500 ms</text>
+<line x1="58" x2="626" y1="154.0" y2="154.0" stroke="#e6e8eb" stroke-width="1"/>
+<text x="51.0" y="158.0" font-size="11" fill="#737a84" text-anchor="end" font-weight="400" >1,000 ms</text>
+<line x1="58" x2="626" y1="88.0" y2="88.0" stroke="#e6e8eb" stroke-width="1"/>
+<text x="51.0" y="92.0" font-size="11" fill="#737a84" text-anchor="end" font-weight="400" >1,500 ms</text>
+<path d="M68.5,286.0V285.9Q68.5,282.9 71.5,282.9H94.6Q97.6,282.9 97.6,285.9V286.0Z" fill="#2a78d6"/>
+<text x="83.1" y="278.9" font-size="9.5" fill="#4a4f57" text-anchor="middle" font-weight="400" stroke="#ffffff" stroke-width="3" paint-order="stroke">24</text>
+<path d="M99.6,286.0V270.0Q99.6,267.0 102.6,267.0H125.6Q128.6,267.0 128.6,270.0V286.0Z" fill="#eb6834"/>
+<text x="114.1" y="263.0" font-size="9.5" fill="#4a4f57" text-anchor="middle" font-weight="400" stroke="#ffffff" stroke-width="3" paint-order="stroke">144</text>
+<text x="98.6" y="302.0" font-size="11" fill="#4a4f57" text-anchor="middle" font-weight="400" >Login</text>
+<path d="M149.7,286.0V261.6Q149.7,258.6 152.7,258.6H175.7Q178.7,258.6 178.7,261.6V286.0Z" fill="#2a78d6"/>
+<text x="164.2" y="254.6" font-size="9.5" fill="#4a4f57" text-anchor="middle" font-weight="400" stroke="#ffffff" stroke-width="3" paint-order="stroke">207</text>
+<path d="M180.7,286.0V129.6Q180.7,126.6 183.7,126.6H206.7Q209.7,126.6 209.7,129.6V286.0Z" fill="#eb6834"/>
+<text x="195.2" y="122.6" font-size="9.5" fill="#4a4f57" text-anchor="middle" font-weight="400" stroke="#ffffff" stroke-width="3" paint-order="stroke">1,208</text>
+<text x="179.7" y="302.0" font-size="11" fill="#4a4f57" text-anchor="middle" font-weight="400" >Overview</text>
+<path d="M230.8,286.0V284.1Q230.8,281.1 233.8,281.1H256.9Q259.9,281.1 259.9,284.1V286.0Z" fill="#2a78d6"/>
+<text x="245.3" y="277.1" font-size="9.5" fill="#4a4f57" text-anchor="middle" font-weight="400" stroke="#ffffff" stroke-width="3" paint-order="stroke">37</text>
+<path d="M261.9,286.0V259.4Q261.9,256.4 264.9,256.4H287.9Q290.9,256.4 290.9,259.4V286.0Z" fill="#eb6834"/>
+<text x="276.4" y="252.4" font-size="9.5" fill="#4a4f57" text-anchor="middle" font-weight="400" stroke="#ffffff" stroke-width="3" paint-order="stroke">225</text>
+<text x="260.9" y="302.0" font-size="11" fill="#4a4f57" text-anchor="middle" font-weight="400" >Products</text>
+<path d="M312.0,286.0V285.1Q312.0,282.1 315.0,282.1H338.0Q341.0,282.1 341.0,285.1V286.0Z" fill="#2a78d6"/>
+<text x="326.5" y="278.1" font-size="9.5" fill="#4a4f57" text-anchor="middle" font-weight="400" stroke="#ffffff" stroke-width="3" paint-order="stroke">29</text>
+<path d="M343.0,286.0V265.5Q343.0,262.5 346.0,262.5H369.0Q372.0,262.5 372.0,265.5V286.0Z" fill="#eb6834"/>
+<text x="357.5" y="258.5" font-size="9.5" fill="#4a4f57" text-anchor="middle" font-weight="400" stroke="#ffffff" stroke-width="3" paint-order="stroke">178</text>
+<text x="342.0" y="302.0" font-size="11" fill="#4a4f57" text-anchor="middle" font-weight="400" >Orders</text>
+<path d="M393.1,286.0V283.9Q393.1,280.9 396.1,280.9H419.1Q422.1,280.9 422.1,283.9V286.0Z" fill="#2a78d6"/>
+<text x="407.6" y="276.9" font-size="9.5" fill="#4a4f57" text-anchor="middle" font-weight="400" stroke="#ffffff" stroke-width="3" paint-order="stroke">39</text>
+<path d="M424.1,286.0V259.1Q424.1,256.1 427.1,256.1H450.2Q453.2,256.1 453.2,259.1V286.0Z" fill="#eb6834"/>
+<text x="438.7" y="252.1" font-size="9.5" fill="#4a4f57" text-anchor="middle" font-weight="400" stroke="#ffffff" stroke-width="3" paint-order="stroke">227</text>
+<text x="423.1" y="302.0" font-size="11" fill="#4a4f57" text-anchor="middle" font-weight="400" >Conversations</text>
+<path d="M474.3,286.0V285.4Q474.3,282.4 477.3,282.4H500.3Q503.3,282.4 503.3,285.4V286.0Z" fill="#2a78d6"/>
+<text x="488.8" y="278.4" font-size="9.5" fill="#4a4f57" text-anchor="middle" font-weight="400" stroke="#ffffff" stroke-width="3" paint-order="stroke">27</text>
+<path d="M505.3,286.0V269.1Q505.3,266.1 508.3,266.1H531.3Q534.3,266.1 534.3,269.1V286.0Z" fill="#eb6834"/>
+<text x="519.8" y="262.1" font-size="9.5" fill="#4a4f57" text-anchor="middle" font-weight="400" stroke="#ffffff" stroke-width="3" paint-order="stroke">151</text>
+<text x="504.3" y="302.0" font-size="11" fill="#4a4f57" text-anchor="middle" font-weight="400" >Playground</text>
+<path d="M555.4,286.0V284.8Q555.4,281.8 558.4,281.8H581.4Q584.4,281.8 584.4,284.8V286.0Z" fill="#2a78d6"/>
+<text x="569.9" y="277.8" font-size="9.5" fill="#4a4f57" text-anchor="middle" font-weight="400" stroke="#ffffff" stroke-width="3" paint-order="stroke">32</text>
+<path d="M586.4,286.0V266.4Q586.4,263.4 589.4,263.4H612.5Q615.5,263.4 615.5,266.4V286.0Z" fill="#eb6834"/>
+<text x="600.9" y="259.4" font-size="9.5" fill="#4a4f57" text-anchor="middle" font-weight="400" stroke="#ffffff" stroke-width="3" paint-order="stroke">171</text>
+<text x="585.4" y="302.0" font-size="11" fill="#4a4f57" text-anchor="middle" font-weight="400" >Settings</text>
+</svg>
