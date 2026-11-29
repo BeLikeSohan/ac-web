@@ -107,6 +107,17 @@ describe('RetrievalService (e2e)', () => {
       name: 'Epsilon Socks',
       angle: null,
     });
+    // Not embedded, so only keyword matching can find it.
+    await addProduct(storeId, {
+      sku: 'POLO-6',
+      name: 'Polo T-Shirt - Navy',
+      angle: null,
+    });
+    await addProduct(storeId, {
+      sku: 'POLO-7',
+      name: 'Polo T-Shirt - White',
+      angle: null,
+    });
     // Closer to the query than anything in storeId (similarity 1.0).
     await addProduct(otherStoreId, {
       sku: 'OTHER-1',
@@ -210,8 +221,36 @@ describe('RetrievalService (e2e)', () => {
     expect(skus).not.toContain('GONE-4');
   });
 
-  it('does not keyword-match on a single common word', async () => {
-    const r = await retrieval.searchProducts(storeId, 'shirt', {
+  it('matches product words in a sentence, ignoring plurals, hyphens and filler words', async () => {
+    for (const q of [
+      'I am looking for polo shirts',
+      'do you have any polo tshirts?',
+      'polo t-shirt ache?',
+    ]) {
+      const r = await retrieval.searchProducts(storeId, q, {
+        minSimilarity: 0.99,
+      });
+      expect(r.map((x) => x.sku).sort()).toEqual(['POLO-6', 'POLO-7']);
+      expect(r.every((x) => x.matchType === 'keyword')).toBe(true);
+    }
+  });
+
+  it('a single product word lists every product it names', async () => {
+    const r = await retrieval.searchProducts(storeId, 'shirts', {
+      minSimilarity: 0.99,
+    });
+    expect(r.map((x) => x.sku).sort()).toEqual(['NEAR-1', 'POLO-6', 'POLO-7']);
+  });
+
+  it('keeps only the best-matching products when one matches more query words', async () => {
+    const r = await retrieval.searchProducts(storeId, 'navy polo shirt', {
+      minSimilarity: 0.99,
+    });
+    expect(r.map((x) => x.sku)).toEqual(['POLO-6']);
+  });
+
+  it('does not keyword-match on filler words alone', async () => {
+    const r = await retrieval.searchProducts(storeId, 'do you have anything?', {
       minSimilarity: 0.99,
     });
     expect(r).toEqual([]);

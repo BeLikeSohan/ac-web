@@ -4,7 +4,6 @@ import {
   desc,
   eq,
   gt,
-  ilike,
   inArray,
   isNotNull,
   or,
@@ -50,13 +49,179 @@ const MAX_K = 50;
 const MAX_QUERY_CHARS = 500;
 /** Keyword boost is a safety net, so it is kept small. */
 const KEYWORD_LIMIT = 5;
-const MAX_NAME_SEQUENCES = 40;
-const MIN_SEQUENCE_CHARS = 5;
+const MAX_TOKENS = 8;
+const MIN_TOKEN_CHARS = 3;
 
 // \p{M} keeps Bangla vowel signs attached to their letters.
 const WORD_RE = /[\p{L}\p{M}\p{N}]+(?:[-'][\p{L}\p{M}\p{N}]+)*/gu;
+/** Separators stripped from both tokens and names, so "t-shirt", "tshirt" and "T-Shirt" agree. */
+const SEPARATORS_RE = /[\s\-_.,/'()&+]+/g;
+const SEPARATORS_SQL = "[[:space:]_.,/'()&+-]+";
 
-const escapeLike = (s: string) => s.replace(/[\%_]/g, '\$&');
+/** Filler words (English, Banglish, Bangla) that say nothing about which product is wanted. */
+const STOPWORDS = new Set([
+  // English
+  'the',
+  'and',
+  'for',
+  'are',
+  'you',
+  'your',
+  'have',
+  'has',
+  'any',
+  'anything',
+  'some',
+  'something',
+  'looking',
+  'look',
+  'want',
+  'wanna',
+  'need',
+  'show',
+  'please',
+  'pls',
+  'plz',
+  'can',
+  'could',
+  'would',
+  'like',
+  'get',
+  'buy',
+  'there',
+  'what',
+  'which',
+  'how',
+  'much',
+  'many',
+  'price',
+  'prices',
+  'cost',
+  'available',
+  'stock',
+  'sell',
+  'selling',
+  'sale',
+  'item',
+  'items',
+  'product',
+  'products',
+  'this',
+  'that',
+  'these',
+  'those',
+  'with',
+  'from',
+  'our',
+  'hello',
+  'hey',
+  'does',
+  'did',
+  'got',
+  'shop',
+  'store',
+  'also',
+  'more',
+  'other',
+  'all',
+  'size',
+  'sizes',
+  'color',
+  'colour',
+  'colors',
+  'colours',
+  'about',
+  'tell',
+  'list',
+  'kind',
+  'kinds',
+  'type',
+  'types',
+  'one',
+  'ones',
+  'still',
+  'now',
+  'today',
+  'thanks',
+  'thank',
+  // Banglish
+  'ache',
+  'ase',
+  'achhe',
+  'acche',
+  'koto',
+  'dam',
+  'dite',
+  'den',
+  'chai',
+  'amar',
+  'apnar',
+  'apnader',
+  'kono',
+  'eta',
+  'ota',
+  'kemon',
+  'hobe',
+  'nai',
+  'nei',
+  'ekta',
+  'kichu',
+  'ami',
+  'apni',
+  'tumi',
+  'bhai',
+  'vai',
+  'apu',
+  'dekhan',
+  'dekhao',
+  'kinte',
+  'kinbo',
+  'lagbe',
+  'jonno',
+  'diye',
+  'kore',
+  'korte',
+  'hoy',
+  'ki',
+  // Bangla
+  'আছে',
+  'কি',
+  'কত',
+  'দাম',
+  'আমি',
+  'চাই',
+  'একটা',
+  'আপনার',
+  'কোন',
+  'কিছু',
+  'লাগবে',
+  'দেখান',
+]);
+
+/** Naive English singular: shirts -> shirt, dresses -> dress, panties -> panty. */
+function singular(word: string): string {
+  if (!/^[a-z]+$/.test(word) || word.length <= 3) return word;
+  if (word.endsWith('ies')) return `${word.slice(0, -3)}y`;
+  if (/(ss|x|ch|sh)es$/.test(word)) return word.slice(0, -2);
+  if (word.endsWith('s') && !word.endsWith('ss')) return word.slice(0, -1);
+  return word;
+}
+
+/**
+ * The product-describing words of a query, normalised for matching against names:
+ * "I am looking for polo shirts" -> ["polo", "shirt"].
+ */
+export function searchTokens(query: string): string[] {
+  const words = query.toLowerCase().match(WORD_RE) ?? [];
+  const out = new Set<string>();
+  for (const w of words) {
+    if (STOPWORDS.has(w)) continue;
+    const token = singular(w.replace(SEPARATORS_RE, ''));
+    if (token.length >= MIN_TOKEN_CHARS && !STOPWORDS.has(token))
+      out.add(token);
+  }
+  return [...out].slice(0, MAX_TOKENS);
+}
 
 /** Embeddings are never selected, so they can't leak out of this service. */
 const columns = {
@@ -72,23 +237,6 @@ const columns = {
   imageUrl: products.imageUrl,
   isActive: products.isActive,
 };
-
-/**
- * Contiguous 2..5-word sequences of the query, e.g. "cotton panjabi for eid" ->
- * "cotton panjabi", "panjabi for", ..., used to ILIKE-match product names. Single words
- * are too noisy ("cotton" would match half the catalog), so they are not used.
- */
-export function wordSequences(query: string): string[] {
-  const words = query.toLowerCase().match(WORD_RE) ?? [];
-  const out = new Set<string>();
-  for (let n = Math.min(5, words.length); n >= 2; n--) {
-    for (let i = 0; i + n <= words.length; i++) {
-      const seq = words.slice(i, i + n).join(' ');
-      if (seq.length >= MIN_SEQUENCE_CHARS) out.add(seq);
-    }
-  }
-  return [...out].slice(0, MAX_NAME_SEQUENCES);
-}
 
 type Hit = Omit<SearchResult, 'price' | 'similarity' | 'matchType'> & {
   price: string;
@@ -190,6 +338,12 @@ export class RetrievalService {
     });
   }
 
+  /**
+   * Keyword boost: exact SKU, the full product name inside the query, or query words found
+   * in the product's name/category ("polo shirts" -> "Polo T-Shirt - Navy"). Only the
+   * best-matching tier of word matches is kept, so one shared word ("blue") doesn't pull
+   * in unrelated products when another product matches more of the query.
+   */
   private async keywordMatches(
     query: string,
     queryVector: SQL,
@@ -197,20 +351,40 @@ export class RetrievalService {
   ): Promise<(Hit & { skuHit: boolean })[]> {
     const lowered = query.toLowerCase();
     const skuHit = sql<boolean>`position(lower(${products.sku}) in ${lowered}::text) > 0`;
-    const nameInQuery = sql`position(lower(${products.name}) in ${lowered}::text) > 0`;
-    const nameMatches = wordSequences(query).map((seq) =>
-      ilike(products.name, `%${escapeLike(seq)}%`),
+    const nameInQuery = sql<boolean>`position(lower(${products.name}) in ${lowered}::text) > 0`;
+    const haystack = sql`regexp_replace(lower(${products.name} || ' ' || coalesce(${products.category}, '')), ${SEPARATORS_SQL}::text, '', 'g')`;
+    const tokenHits = searchTokens(query).map(
+      (t) => sql`(position(${t}::text in ${haystack}) > 0)::int`,
     );
+    const tokenScore = tokenHits.length
+      ? sql<number>`(${sql.join(tokenHits, sql` + `)})`
+      : sql<number>`0::int`;
 
     // Products without an embedding can still be found by keyword.
     const similarity = sql<number>`coalesce(1 - (${products.embedding} <=> ${queryVector}), 0)`;
 
-    return this.db
-      .select({ ...columns, similarity, skuHit })
+    const rows = await this.db
+      .select({
+        ...columns,
+        similarity,
+        skuHit,
+        nameHit: nameInQuery,
+        score: tokenScore,
+      })
       .from(products)
-      .where(and(...base, or(skuHit, nameInQuery, ...nameMatches)))
-      .orderBy(desc(skuHit), desc(similarity))
+      .where(and(...base, or(skuHit, nameInQuery, sql`${tokenScore} > 0`)))
+      .orderBy(
+        desc(skuHit),
+        desc(nameInQuery),
+        desc(tokenScore),
+        desc(similarity),
+      )
       .limit(KEYWORD_LIMIT);
+
+    const best = Math.max(0, ...rows.map((r) => Number(r.score)));
+    return rows
+      .filter((r) => r.skuHit || r.nameHit || Number(r.score) === best)
+      .map((r) => ({ ...r, skuHit: Boolean(r.skuHit) }));
   }
 }
 
