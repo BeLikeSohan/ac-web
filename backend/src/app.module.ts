@@ -16,6 +16,8 @@ import { PlaygroundModule } from './modules/playground/playground.module';
 import { ProductsModule } from './modules/products/products.module';
 import { SearchModule } from './modules/search/search.module';
 import { StoresModule } from './modules/stores/stores.module';
+import { StorageModule } from './storage/storage.module';
+import { TelegramModule } from './channels/telegram/telegram.module';
 
 @Module({
   imports: [
@@ -33,6 +35,7 @@ import { StoresModule } from './modules/stores/stores.module';
       }),
     }),
     DbModule,
+    StorageModule,
     HealthModule,
     AuthModule,
     StoresModule,
@@ -43,6 +46,7 @@ import { StoresModule } from './modules/stores/stores.module';
     CoreModule,
     SearchModule,
     PlaygroundModule,
+    TelegramModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },

@@ -33,7 +33,12 @@ export class PlaygroundController {
       receivedAt: new Date(),
     });
     const draft = await this.chat.getDraft(store.id, 'playground', sessionId);
-    return { reply: reply.text, debug: reply.debug ?? null, draft };
+    const images = (reply.images ?? []).map((i) => ({
+      product_id: i.productId,
+      product_name: i.productName,
+      url: i.url,
+    }));
+    return { reply: reply.text, images, debug: reply.debug ?? null, draft };
   }
 
   @Get(':sessionId/history')

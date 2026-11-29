@@ -124,6 +124,37 @@ export const products = pgTable(
   ],
 );
 
+/**
+ * Photos uploaded by the merchant, stored in object storage under
+ * `<storeId>/<productId>/<uuid>.<ext>`. The lowest position is the primary image,
+ * mirrored into products.image_url.
+ */
+export const productImages = pgTable(
+  'product_images',
+  {
+    id: id(),
+    storeId: uuid('store_id')
+      .notNull()
+      .references(() => stores.id),
+    productId: uuid('product_id')
+      .notNull()
+      .references(() => products.id, { onDelete: 'cascade' }),
+    objectKey: text('object_key').notNull().unique(),
+    contentType: text('content_type').notNull(),
+    sizeBytes: integer('size_bytes').notNull(),
+    position: integer('position').notNull().default(0),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index('product_images_store_product_idx').on(
+      t.storeId,
+      t.productId,
+      t.position,
+    ),
+  ],
+);
+
 export const customers = pgTable(
   'customers',
   {
@@ -261,6 +292,7 @@ export type Merchant = typeof merchants.$inferSelect;
 export type Store = typeof stores.$inferSelect;
 export type Product = typeof products.$inferSelect;
 export type NewProduct = typeof products.$inferInsert;
+export type ProductImage = typeof productImages.$inferSelect;
 export type Customer = typeof customers.$inferSelect;
 export type Conversation = typeof conversations.$inferSelect;
 export type Message = typeof messages.$inferSelect;

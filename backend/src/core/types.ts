@@ -22,8 +22,20 @@ export interface ReplyDebug {
   state?: string;
 }
 
+/** A photo of a product named in the reply. Only ever built from retrieved DB rows. */
+export interface ReplyImage {
+  productId: string;
+  productName: string;
+  /** Public URL (browsers, the dashboard). */
+  url: string;
+  /** Set for images in our object storage: channels can upload the bytes instead of the URL. */
+  storageKey?: string;
+}
+
 /** The one reply format every channel converts from. */
 export interface OutgoingReply {
   text: string;
+  /** Photos of products the reply mentions, primary image per product. Empty/absent = none. */
+  images?: ReplyImage[];
   debug?: ReplyDebug;
 }

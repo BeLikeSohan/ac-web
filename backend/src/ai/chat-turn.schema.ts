@@ -24,6 +24,8 @@ export const chatTurnSchema = z.object({
     phone: z.string().nullable(),
     address: z.string().nullable(),
   }),
+  /** Ids from PRODUCT DATA that the reply names; their photos are sent with it. */
+  productIds: z.array(z.string()).max(20).default([]),
 });
 export type ChatTurn = z.infer<typeof chatTurnSchema>;
 export type OrderFields = ChatTurn['order'];
@@ -34,7 +36,7 @@ const nullable = (type: string) => ({ type: [type, 'null'] });
 export const chatTurnJsonSchema = {
   type: 'object',
   additionalProperties: false,
-  required: ['reply', 'intent', 'order'],
+  required: ['reply', 'intent', 'order', 'productIds'],
   properties: {
     reply: { type: 'string' },
     intent: { type: 'string', enum: [...INTENTS] },
@@ -60,5 +62,6 @@ export const chatTurnJsonSchema = {
         address: nullable('string'),
       },
     },
+    productIds: { type: 'array', items: { type: 'string' } },
   },
 } as const;

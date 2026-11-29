@@ -13,7 +13,7 @@ import {
 import { OpenAiService } from '../ai/openai.service';
 import { AppConfigService } from '../config/app-config.service';
 import { Database, DRIZZLE } from '../db/db.module';
-import { products } from '../db/schema';
+import { productImages, products } from '../db/schema';
 
 export interface SearchOptions {
   /** Max vector matches (keyword extras may come on top). Default 5. */
@@ -336,6 +336,32 @@ export class RetrievalService {
       const row = byId.get(id);
       return row ? [toResult({ ...row, similarity: 0 }, 0, 'vector')] : [];
     });
+  }
+
+  /** Object key of each product's primary uploaded image (lowest position), scoped by store. */
+  async getPrimaryImageKeys(
+    storeId: string,
+    productIds: string[],
+  ): Promise<Map<string, string>> {
+    if (productIds.length === 0) return new Map();
+    const rows = await this.db
+      .selectDistinctOn([productImages.productId], {
+        productId: productImages.productId,
+        objectKey: productImages.objectKey,
+      })
+      .from(productImages)
+      .where(
+        and(
+          eq(productImages.storeId, storeId),
+          inArray(productImages.productId, productIds),
+        ),
+      )
+      .orderBy(
+        productImages.productId,
+        productImages.position,
+        productImages.createdAt,
+      );
+    return new Map(rows.map((r) => [r.productId, r.objectKey]));
   }
 
   /**

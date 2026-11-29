@@ -36,7 +36,7 @@ describe('database schema (astro_test)', () => {
         "SELECT count(*)::int AS n FROM pg_tables WHERE schemaname = 'public'",
       );
       await check.end();
-      expect(rows[0].n).toBe(8);
+      expect(rows[0].n).toBe(9);
     } finally {
       await pool.query(`DROP DATABASE ${scratch} WITH (FORCE)`);
     }

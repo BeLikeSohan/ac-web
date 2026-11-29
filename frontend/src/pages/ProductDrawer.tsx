@@ -1,11 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { X } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { ChipInput } from '../components/ChipInput';
 import { Field } from '../components/Field';
+import { checkFiles, ImagePicker, MAX_IMAGES, type PendingImage } from '../components/ImagePicker';
 import { useToast } from '../context/ToastContext';
-import { useSaveProduct } from '../hooks/useProducts';
+import { useSaveProduct, useSyncProductImages } from '../hooks/useProducts';
 import { productFormSchema, type ProductFormValues } from '../lib/schemas';
 import type { Product } from '../lib/types';
 
@@ -20,7 +21,6 @@ export function toFormValues(p?: Product): ProductFormValues {
     price: p ? String(p.price) : '',
     stock: p ? String(p.stock_quantity) : '0',
     description: p?.description ?? '',
-    image_url: p?.image_url ?? '',
     sizes: asList(a.sizes),
     colors: asList(a.colors),
     tags: asList(a.tags),
@@ -41,7 +41,6 @@ export function toPayload(v: ProductFormValues, existing?: Product) {
     price: Number(v.price),
     stock_quantity: Number(v.stock),
     description: v.description || null,
-    image_url: v.image_url || null,
     attributes: Object.keys(attrs).length ? attrs : null,
   };
 }
@@ -58,6 +57,29 @@ interface Props {
 export function ProductDrawer({ storeId, currency, product, categories, onClose }: Props) {
   const toast = useToast();
   const save = useSaveProduct(storeId);
+  const syncImages = useSyncProductImages(storeId);
+  // Image changes are staged here and applied after the product itself is saved.
+  const [removedIds, setRemovedIds] = useState<string[]>([]);
+  const [pending, setPending] = useState<PendingImage[]>([]);
+  const pendingRef = useRef(pending);
+  pendingRef.current = pending;
+  useEffect(() => () => pendingRef.current.forEach((p) => URL.revokeObjectURL(p.preview)), []);
+  const kept = (product?.images ?? []).filter((img) => !removedIds.includes(img.id));
+
+  const addFiles = (files: File[]) => {
+    const { ok, problems } = checkFiles(files, MAX_IMAGES - kept.length - pending.length);
+    problems.forEach((p) => toast.error(p));
+    setPending((list) => [
+      ...list,
+      ...ok.map((file) => ({ key: `${file.name}-${file.lastModified}-${Math.random()}`, file, preview: URL.createObjectURL(file) })),
+    ]);
+  };
+  const removePending = (key: string) =>
+    setPending((list) => {
+      const gone = list.find((p) => p.key === key);
+      if (gone) URL.revokeObjectURL(gone.preview);
+      return list.filter((p) => p.key !== key);
+    });
   const {
     register,
     control,
@@ -71,17 +93,27 @@ export function ProductDrawer({ storeId, currency, product, categories, onClose 
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  const onSubmit = (v: ProductFormValues) =>
-    save.mutate(
-      { id: product?.id, body: toPayload(v, product) },
-      {
-        onSuccess: () => {
-          toast.success(product ? 'Product updated' : 'Product added');
-          onClose();
-        },
-        onError: (e) => toast.error(e.message),
-      },
-    );
+  const onSubmit = async (v: ProductFormValues) => {
+    let saved;
+    try {
+      saved = await save.mutateAsync({ id: product?.id, body: toPayload(v, product) });
+    } catch (e) {
+      toast.error((e as Error).message);
+      return;
+    }
+    if (removedIds.length || pending.length) {
+      try {
+        await syncImages.mutateAsync({ productId: saved.id, files: pending.map((p) => p.file), removeIds: removedIds });
+      } catch (e) {
+        toast.error(`Product saved, but the images were not: ${(e as Error).message}`);
+        onClose();
+        return;
+      }
+    }
+    toast.success(product ? 'Product updated' : 'Product added');
+    onClose();
+  };
+  const busy = save.isPending || syncImages.isPending;
 
   return (
     <div className="fixed inset-0 z-40 flex justify-end">
@@ -130,7 +162,13 @@ export function ProductDrawer({ storeId, currency, product, categories, onClose 
               <textarea id="description" rows={3} className="input resize-y py-2.5 leading-relaxed" {...register('description')} />
               {errors.description && <p className="field-error">{errors.description.message}</p>}
             </div>
-            <Field label="Image URL" type="url" placeholder="https://…" registration={register('image_url')} error={errors.image_url?.message} />
+            <ImagePicker
+              existing={kept}
+              pending={pending}
+              onAdd={addFiles}
+              onRemoveExisting={(id) => setRemovedIds((ids) => [...ids, id])}
+              onRemovePending={removePending}
+            />
             <Controller control={control} name="sizes" render={({ field }) => <ChipInput id="sizes" label="Sizes" placeholder="S, M, L…  press Enter" value={field.value} onChange={field.onChange} />} />
             <Controller control={control} name="colors" render={({ field }) => <ChipInput id="colors" label="Colors" placeholder="Red, Blue…  press Enter" value={field.value} onChange={field.onChange} />} />
             <Controller
@@ -152,8 +190,8 @@ export function ProductDrawer({ storeId, currency, product, categories, onClose 
             <button type="button" className="btn-secondary" onClick={onClose}>
               Cancel
             </button>
-            <button type="submit" className="btn-primary" disabled={save.isPending}>
-              {save.isPending ? 'Saving…' : product ? 'Save changes' : 'Add product'}
+            <button type="submit" className="btn-primary" disabled={busy}>
+              {busy ? 'Saving…' : product ? 'Save changes' : 'Add product'}
             </button>
           </footer>
         </form>

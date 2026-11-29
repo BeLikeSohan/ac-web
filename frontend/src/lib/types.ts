@@ -20,6 +20,14 @@ export interface AuthResponse {
   merchant: Merchant;
 }
 
+export interface ProductImage {
+  id: string;
+  url: string;
+  content_type: string;
+  size_bytes: number;
+  position: number;
+}
+
 export interface Product {
   id: string;
   name: string;
@@ -29,7 +37,10 @@ export interface Product {
   sku: string;
   stock_quantity: number;
   attributes: Record<string, unknown> | null;
+  /** Primary image: the first uploaded image (or an older external URL). */
   image_url: string | null;
+  /** Uploaded images, primary first. */
+  images: ProductImage[];
   is_active: boolean;
   embedding_status: 'ready' | 'pending';
 }
@@ -154,8 +165,16 @@ export interface OrderDraft {
   address: string | null;
 }
 
+/** A photo the bot sent with its reply (always a product from the store's catalog). */
+export interface ReplyImage {
+  product_id: string;
+  product_name: string;
+  url: string;
+}
+
 export interface PlaygroundReply {
   reply: string;
+  images: ReplyImage[];
   debug: PlaygroundDebug | null;
   draft: OrderDraft | null;
 }

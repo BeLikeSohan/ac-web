@@ -18,6 +18,24 @@ export const envSchema = z.object({
   OPENAI_EMBEDDING_DIMENSIONS: z.coerce.number().int().min(1).default(768),
   // Cosine similarity (0..1) below which a vector match is dropped. Tune with `npm run search:eval`.
   SEARCH_MIN_SIMILARITY: z.coerce.number().min(0).max(1).default(0.55),
+  // S3-compatible object storage (RustFS in docker-compose) for product images.
+  S3_ENDPOINT: z.url().default('http://localhost:9000'),
+  // Base URL browsers use to load images; defaults to S3_ENDPOINT.
+  S3_PUBLIC_URL: z.url().optional(),
+  S3_REGION: z.string().min(1).default('us-east-1'),
+  // Optional so the app boots (and tests run) without storage; uploads then fail clearly.
+  S3_ACCESS_KEY: z.string().optional(),
+  S3_SECRET_KEY: z.string().optional(),
+  S3_BUCKET: z
+    .string()
+    .regex(/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/, 'must be a valid bucket name')
+    .default('astro-products'),
+  // Max size of one uploaded product image, in bytes.
+  IMAGE_MAX_BYTES: z.coerce
+    .number()
+    .int()
+    .min(1024)
+    .default(5 * 1024 * 1024),
 });
 
 export type Env = z.infer<typeof envSchema>;

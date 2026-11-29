@@ -69,6 +69,36 @@ export function useSaveProduct(storeId: string) {
   });
 }
 
+export interface ImageChanges {
+  productId: string;
+  /** New files to upload, in order. */
+  files: File[];
+  /** Ids of already-uploaded images to delete. */
+  removeIds: string[];
+}
+
+/** Applies the image picker's staged changes: deletes first, then one multipart upload. */
+export function useSyncProductImages(storeId: string) {
+  const invalidate = useInvalidate(storeId);
+  return useMutation({
+    mutationFn: async ({ productId, files, removeIds }: ImageChanges) => {
+      const url = `${base(storeId)}/${productId}/images`;
+      let product: Product | null = null;
+      for (const id of removeIds) {
+        product = await api<Product>(`${url}/${id}`, { method: 'DELETE' });
+      }
+      if (files.length) {
+        const form = new FormData();
+        for (const f of files) form.append('images', f, f.name);
+        product = await api<Product>(url, { method: 'POST', body: form });
+      }
+      return product;
+    },
+    // Also after a partial failure, so the drawer and list show what was saved.
+    onSettled: invalidate,
+  });
+}
+
 export function useAdjustStock(storeId: string) {
   const invalidate = useInvalidate(storeId);
   return useMutation({

@@ -16,7 +16,6 @@ const valid = {
   price: '1200',
   stock: '3',
   description: '',
-  image_url: '',
   sizes: [],
   colors: [],
   tags: [],

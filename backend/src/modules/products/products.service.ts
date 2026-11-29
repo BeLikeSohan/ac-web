@@ -32,6 +32,10 @@ import {
   ProductEmbeddingService,
   ReindexResult,
 } from './product-embedding.service';
+import {
+  ProductImagesService,
+  ProductImageView,
+} from './product-images.service';
 
 /**
  * Explicit column list: the embedding columns are never selected, so they can't leak
@@ -71,7 +75,10 @@ export interface ProductView {
   sku: string;
   stock_quantity: number;
   attributes: Record<string, unknown> | null;
+  /** The primary image (mirrors the first uploaded image, if any). */
   image_url: string | null;
+  /** Uploaded images, primary first. */
+  images: ProductImageView[];
   is_active: boolean;
   /** 'pending' = no embedding yet (OpenAI was down); POST .../reindex fills it. */
   embedding_status: 'ready' | 'pending';
@@ -82,6 +89,7 @@ export interface ProductView {
 export function toProductView(
   p: ProductRow,
   embedded: boolean = p.hasEmbedding,
+  images: ProductImageView[] = [],
 ): ProductView {
   return {
     id: p.id,
@@ -94,6 +102,7 @@ export function toProductView(
     stock_quantity: p.stockQuantity,
     attributes: p.attributes,
     image_url: p.imageUrl,
+    images,
     is_active: p.isActive,
     embedding_status: embedded ? 'ready' : 'pending',
     created_at: p.createdAt,
@@ -122,7 +131,32 @@ export class ProductsService {
   constructor(
     @Inject(DRIZZLE) private readonly db: Database,
     private readonly embeddings: ProductEmbeddingService,
+    private readonly images: ProductImagesService,
   ) {}
+
+  /** Attaches each product's uploaded images (one query for the whole page). */
+  private async views(
+    storeId: string,
+    rows: ProductRow[],
+    embedded?: boolean,
+  ): Promise<ProductView[]> {
+    const byProduct = await this.images.viewsByProduct(
+      storeId,
+      rows.map((r) => r.id),
+    );
+    return rows.map((r) =>
+      toProductView(r, embedded ?? r.hasEmbedding, byProduct.get(r.id) ?? []),
+    );
+  }
+
+  private async view(
+    storeId: string,
+    row: ProductRow,
+    embedded?: boolean,
+  ): Promise<ProductView> {
+    const [v] = await this.views(storeId, [row], embedded);
+    return v;
+  }
 
   async list(
     storeId: string,
@@ -169,7 +203,7 @@ export class ProductsService {
         .from(products)
         .where(where),
     ]);
-    return { items: rows.map((r) => toProductView(r)), total, page, pageSize };
+    return { items: await this.views(storeId, rows), total, page, pageSize };
   }
 
   async categories(storeId: string): Promise<string[]> {
@@ -204,7 +238,7 @@ export class ProductsService {
     }
     // OpenAI trouble never fails the create: the product is saved with status 'pending'.
     const embedded = await this.embeddings.embedProduct(storeId, row);
-    return toProductView(row, embedded);
+    return this.view(storeId, row, embedded);
   }
 
   async get(storeId: string, productId: string): Promise<ProductView> {
@@ -214,7 +248,7 @@ export class ProductsService {
       .where(and(eq(products.id, productId), eq(products.storeId, storeId)))
       .limit(1);
     if (!row) throw new NotFoundException('Product not found');
-    return toProductView(row);
+    return this.view(storeId, row);
   }
 
   async update(
@@ -255,17 +289,17 @@ export class ProductsService {
       dto.description !== undefined ||
       dto.category !== undefined ||
       dto.attributes !== undefined;
-    if (!textChanged) return toProductView(row);
+    if (!textChanged) return this.view(storeId, row);
 
     const [{ embeddingText }] = await this.db
       .select({ embeddingText: products.embeddingText })
       .from(products)
       .where(and(eq(products.id, productId), eq(products.storeId, storeId)));
     if (row.hasEmbedding && embeddingText === buildEmbeddingText(row)) {
-      return toProductView(row);
+      return this.view(storeId, row);
     }
     const embedded = await this.embeddings.embedProduct(storeId, row);
-    return toProductView(row, embedded);
+    return this.view(storeId, row, embedded);
   }
 
   /** Embeds every product of this store whose embedding is missing or stale. */
@@ -299,7 +333,7 @@ export class ProductsService {
         ),
       )
       .returning(productColumns);
-    if (row) return toProductView(row);
+    if (row) return this.view(storeId, row);
 
     // No row updated: either it doesn't exist (for this store) or would go negative.
     await this.get(storeId, productId);
@@ -314,7 +348,7 @@ export class ProductsService {
     storeId: string,
     productId: string,
   ): Promise<{ id: string; archived: boolean }> {
-    return this.db.transaction(async (tx) => {
+    const result = await this.db.transaction(async (tx) => {
       // Order creation locks this row too, so no order can slip in between check and delete.
       const [locked] = await tx
         .select({ id: products.id })
@@ -336,13 +370,17 @@ export class ProductsService {
           .where(
             and(eq(products.id, productId), eq(products.storeId, storeId)),
           );
-        return { id: productId, archived: true };
+        return { archived: true, imageKeys: [] as string[] };
       }
+      // The image rows cascade with the product; their objects are removed below.
+      const imageKeys = await this.images.objectKeys(storeId, productId);
       await tx
         .delete(products)
         .where(and(eq(products.id, productId), eq(products.storeId, storeId)));
-      return { id: productId, archived: false };
+      return { archived: false, imageKeys };
     });
+    await this.images.deleteObjectsQuietly(result.imageKeys);
+    return { id: productId, archived: result.archived };
   }
 
   private mapWriteError(err: unknown): unknown {

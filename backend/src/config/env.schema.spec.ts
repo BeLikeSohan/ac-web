@@ -49,4 +49,19 @@ describe('validateEnv', () => {
       /FRONTEND_URL/,
     );
   });
+
+  it('defaults the object-storage settings and validates the bucket name', () => {
+    expect(validateEnv(valid)).toMatchObject({
+      S3_ENDPOINT: 'http://localhost:9000',
+      S3_REGION: 'us-east-1',
+      S3_BUCKET: 'astro-products',
+      IMAGE_MAX_BYTES: 5 * 1024 * 1024,
+    });
+    expect(() => validateEnv({ ...valid, S3_BUCKET: 'Bad_Bucket' })).toThrow(
+      /S3_BUCKET/,
+    );
+    expect(() => validateEnv({ ...valid, S3_ENDPOINT: 'nope' })).toThrow(
+      /S3_ENDPOINT/,
+    );
+  });
 });

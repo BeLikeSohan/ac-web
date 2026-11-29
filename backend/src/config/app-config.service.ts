@@ -56,6 +56,38 @@ export class AppConfigService {
     return this.config.get('SEARCH_MIN_SIMILARITY', { infer: true });
   }
 
+  get s3Endpoint(): string {
+    return this.config.get('S3_ENDPOINT', { infer: true });
+  }
+
+  /** No trailing slash. */
+  get s3PublicUrl(): string {
+    const url =
+      this.config.get('S3_PUBLIC_URL', { infer: true }) || this.s3Endpoint;
+    return url.replace(/\/+$/, '');
+  }
+
+  get s3Region(): string {
+    return this.config.get('S3_REGION', { infer: true });
+  }
+
+  /** Empty string counts as unset. */
+  get s3AccessKey(): string | undefined {
+    return this.config.get('S3_ACCESS_KEY', { infer: true }) || undefined;
+  }
+
+  get s3SecretKey(): string | undefined {
+    return this.config.get('S3_SECRET_KEY', { infer: true }) || undefined;
+  }
+
+  get s3Bucket(): string {
+    return this.config.get('S3_BUCKET', { infer: true });
+  }
+
+  get imageMaxBytes(): number {
+    return this.config.get('IMAGE_MAX_BYTES', { infer: true });
+  }
+
   get isProduction(): boolean {
     return this.nodeEnv === 'production';
   }

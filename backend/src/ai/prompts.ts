@@ -56,9 +56,10 @@ export interface FlowPromptInfo {
 function flowSection(flow: FlowPromptInfo): string[] {
   const lines = [
     '',
-    'OUTPUT FORMAT: reply with JSON {reply, intent, order}.',
+    'OUTPUT FORMAT: reply with JSON {reply, intent, order, productIds}.',
     '- intent: browse (asking about products), order (wants to buy something), provide_details (giving order details such as quantity/size/name/phone/address), confirm (says yes to the order summary), cancel (says no / wants to stop ordering), order_status (asks about an existing order), smalltalk.',
     '- order: ONLY fields the customer stated or changed in their latest message; null for everything else. productId must be copied from an "id:" in PRODUCT DATA, or null. Never guess phone numbers or addresses.',
+    '- productIds: the "id:" values from PRODUCT DATA of the products your reply names or recommends (their photos are sent with the reply); [] if none.',
     '- Never say an order is placed, confirmed or cancelled: the system handles that and appends the order summary itself. Do not write the summary yourself.',
     '',
     'ORDER STATE:',

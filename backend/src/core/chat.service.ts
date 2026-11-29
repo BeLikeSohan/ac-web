@@ -7,7 +7,9 @@ import {
   FALLBACK_REPLY,
   wrapCustomerText,
 } from '../ai/prompts';
+import type { ChatTurn } from '../ai/chat-turn.schema';
 import { Database, DRIZZLE } from '../db/db.module';
+import { StorageService } from '../storage/storage.service';
 import { conversations, customers, messages, stores } from '../db/schema';
 import {
   draftProductId,
@@ -15,12 +17,21 @@ import {
   OrderFlowService,
   readDraft,
 } from './order-flow.service';
-import { RetrievalService } from './retrieval.service';
-import type { Channel, IncomingMessage, OutgoingReply } from './types';
+import { RetrievalService, SearchResult } from './retrieval.service';
+import type {
+  Channel,
+  IncomingMessage,
+  OutgoingReply,
+  ReplyImage,
+} from './types';
 
 const HISTORY_LIMIT = 10;
 const SEARCH_K = 5;
 const CARRY_OVER_MAX = 3;
+/** At most this many product photos go out with one reply (one per product). */
+export const MAX_REPLY_IMAGES = 4;
+/** Photos only accompany product talk, not every turn of collecting order details. */
+const IMAGE_INTENTS = new Set<ChatTurn['intent']>(['browse', 'order']);
 const NO_TEXT_REPLY =
   'Please send your question as text. / অনুগ্রহ করে লিখে জানান।';
 
@@ -33,6 +44,7 @@ export class ChatService {
     private readonly retrieval: RetrievalService,
     private readonly openai: OpenAiService,
     private readonly orderFlow: OrderFlowService,
+    private readonly storage: StorageService,
   ) {}
 
   async handleIncomingMessage(msg: IncomingMessage): Promise<OutgoingReply> {
@@ -126,6 +138,9 @@ export class ChatService {
         turn,
       );
       const reply = outcome.reply;
+      const images = IMAGE_INTENTS.has(turn.intent)
+        ? await this.replyImages(storeId, retrieved, turn)
+        : [];
       const timings = {
         retrievalMs,
         llmMs: Date.now() - llmStart,
@@ -156,8 +171,15 @@ export class ChatService {
         intent: turn.intent,
         state: outcome.state,
         ...(outcome.orderNumber && { orderNumber: outcome.orderNumber }),
+        ...(images.length > 0 && {
+          images: images.map(({ productId, productName, url }) => ({
+            productId,
+            productName,
+            url,
+          })),
+        }),
       });
-      return { text: reply, debug };
+      return { text: reply, images, debug };
     } catch (err) {
       this.logger.error(
         `Reply failed (store=${storeId}, conversation=${conversation.id}): ${
@@ -168,6 +190,47 @@ export class ChatService {
         fallback: true,
       });
     }
+  }
+
+  /**
+   * Photos for the products this reply talks about. Candidates are only the products
+   * retrieved from the DB for this message (the allowed set): the ones the model listed
+   * in productIds, plus any whose name appears in the reply text. Ids the model made up
+   * are ignored because they are not in `retrieved`.
+   */
+  private async replyImages(
+    storeId: string,
+    retrieved: SearchResult[],
+    turn: ChatTurn,
+  ): Promise<ReplyImage[]> {
+    const referenced = new Set(turn.productIds);
+    const replyText = turn.reply.toLowerCase();
+    const mentioned = retrieved.filter(
+      (p) => referenced.has(p.id) || replyText.includes(p.name.toLowerCase()),
+    );
+    if (mentioned.length === 0) return [];
+
+    const keys = await this.retrieval.getPrimaryImageKeys(
+      storeId,
+      mentioned.map((p) => p.id),
+    );
+    const out: ReplyImage[] = [];
+    for (const p of mentioned) {
+      const key = keys.get(p.id);
+      if (key) {
+        out.push({
+          productId: p.id,
+          productName: p.name,
+          url: this.storage.publicUrl(key),
+          storageKey: key,
+        });
+      } else if (p.imageUrl) {
+        // A merchant-entered external image URL.
+        out.push({ productId: p.id, productName: p.name, url: p.imageUrl });
+      }
+      if (out.length >= MAX_REPLY_IMAGES) break;
+    }
+    return out;
   }
 
   /** Messages of a channel user's most recent conversation, oldest first. */

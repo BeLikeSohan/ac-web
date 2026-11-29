@@ -36,10 +36,6 @@ export const productFormSchema = z.object({
     'Stock must be 0 or more (whole number)',
   ),
   description: z.string().trim().max(5000),
-  image_url: z
-    .string()
-    .trim()
-    .refine((v) => v === '' || /^https?:\/\/\S+$/.test(v), 'Enter a full link starting with http:// or https://'),
   sizes: z.array(z.string()),
   colors: z.array(z.string()),
   tags: z.array(z.string()),

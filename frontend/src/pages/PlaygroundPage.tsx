@@ -4,12 +4,14 @@ import { LogoMark, PageHeader } from '../components/Brand';
 import { useStore } from '../context/StoreContext';
 import { useToast } from '../context/ToastContext';
 import { usePlaygroundChat } from '../hooks/useConversations';
-import type { OrderDraft, PlaygroundDebug } from '../lib/types';
+import type { OrderDraft, PlaygroundDebug, ReplyImage } from '../lib/types';
 
 interface Line {
   id: number;
   role: 'customer' | 'assistant';
   text: string;
+  /** Product photos the bot sent with this reply. */
+  images?: ReplyImage[];
 }
 
 /** Backend session ids allow letters, digits, _ and -. */
@@ -48,7 +50,7 @@ function PlaygroundView({ storeId }: { storeId: string }) {
       { sessionId, text: msg },
       {
         onSuccess: (r) => {
-          setLines((l) => [...l, { id: l.length, role: 'assistant', text: r.reply }]);
+          setLines((l) => [...l, { id: l.length, role: 'assistant', text: r.reply, images: r.images ?? [] }]);
           setDebug(r.debug);
           setDraft(r.draft);
         },
@@ -91,7 +93,7 @@ function PlaygroundView({ storeId }: { storeId: string }) {
               </li>
             )}
             {lines.map((l) => (
-              <li key={l.id} data-role={l.role} className={`flex animate-rise-in ${l.role === 'assistant' ? 'justify-end' : 'justify-start'}`}>
+              <li key={l.id} data-role={l.role} className={`flex animate-rise-in flex-col ${l.role === 'assistant' ? 'items-end' : 'items-start'}`}>
                 <div
                   className={`max-w-[80%] whitespace-pre-wrap px-4 py-2.5 text-sm leading-relaxed ${
                     l.role === 'assistant'
@@ -101,6 +103,18 @@ function PlaygroundView({ storeId }: { storeId: string }) {
                 >
                   {l.text}
                 </div>
+                {l.images && l.images.length > 0 && (
+                  <ul className="mt-1.5 flex max-w-[80%] flex-wrap justify-end gap-2" aria-label="Product photos">
+                    {l.images.map((img) => (
+                      <li key={img.product_id} className="w-28 overflow-hidden rounded-xl bg-surface ring-1 ring-slate-200">
+                        <img src={img.url} alt={img.product_name} className="aspect-square w-full object-cover" loading="lazy" />
+                        <p className="truncate px-2 py-1 text-[11px] text-slate-600" title={img.product_name}>
+                          {img.product_name}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </li>
             ))}
             {chat.isPending && (
