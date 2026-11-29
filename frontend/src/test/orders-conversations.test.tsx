@@ -96,6 +96,9 @@ describe('playground', () => {
     draft: { state: 'collecting_order', product_name: 'Blue Panjabi', quantity: 2, size: null, color: null, customer_name: null, phone: null, address: null },
   };
 
+  /** Chat requests only (the page also loads its history list). */
+  const chatCalls = () => fetchMock.mock.calls.filter(([u]) => String(u).includes('/playground/chat'));
+
   function renderPage() {
     const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
     return render(
@@ -114,7 +117,7 @@ describe('playground', () => {
     await userEvent.click(screen.getByRole('button', { name: /Send/ }));
 
     expect(await screen.findByText('We have Blue Panjabi for 1200 BDT.')).toBeInTheDocument();
-    const [url, init] = fetchMock.mock.calls[0];
+    const [url, init] = chatCalls()[0];
     expect(url).toContain('/api/stores/s1/playground/chat');
     const body = JSON.parse(init.body);
     expect(body.text).toBe('blue panjabi?');
@@ -126,21 +129,21 @@ describe('playground', () => {
     expect(within(screen.getByTestId('order-draft')).getByText('Blue Panjabi')).toBeInTheDocument();
   });
 
-  it('New session clears the chat and uses a new session id', async () => {
+  it('New conversation clears the chat and uses a new session id', async () => {
     fetchMock.mockImplementation(() => jsonResponse(reply));
     renderPage();
     await userEvent.type(screen.getByLabelText('Message'), 'hi');
     await userEvent.click(screen.getByRole('button', { name: /Send/ }));
     await screen.findByText('We have Blue Panjabi for 1200 BDT.');
-    const first = JSON.parse(fetchMock.mock.calls[0][1].body).sessionId;
+    const first = JSON.parse(chatCalls()[0][1].body).sessionId;
 
-    await userEvent.click(screen.getByRole('button', { name: /New session/ }));
+    await userEvent.click(screen.getByRole('button', { name: /New conversation/ }));
     expect(screen.queryByText('We have Blue Panjabi for 1200 BDT.')).not.toBeInTheDocument();
     expect(screen.queryByTestId('order-draft')).not.toBeInTheDocument();
 
     await userEvent.type(screen.getByLabelText('Message'), 'again');
     await userEvent.click(screen.getByRole('button', { name: /Send/ }));
     await screen.findByText('We have Blue Panjabi for 1200 BDT.');
-    expect(JSON.parse(fetchMock.mock.calls[1][1].body).sessionId).not.toBe(first);
+    expect(JSON.parse(chatCalls()[1][1].body).sessionId).not.toBe(first);
   });
 });

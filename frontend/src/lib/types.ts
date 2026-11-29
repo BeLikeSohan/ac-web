@@ -137,6 +137,8 @@ export interface MessageMetadata {
   intent: string | null;
   state: string | null;
   order_number: number | null;
+  /** Product photos sent with this reply. */
+  images?: ReplyImage[];
 }
 
 export interface ChatMessage {

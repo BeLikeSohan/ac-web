@@ -131,6 +131,7 @@ export class ConversationsService {
             intent: meta.intent ?? null,
             state: meta.state ?? null,
             order_number: meta.orderNumber ?? null,
+            images: readImages(meta.images),
           },
         };
       }),
@@ -140,3 +141,18 @@ export class ConversationsService {
 
 const readIds = (v: unknown): string[] =>
   Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+
+/** Product photos the bot sent with a reply, as saved in message metadata. */
+function readImages(
+  v: unknown,
+): { product_id: string; product_name: string; url: string }[] {
+  if (!Array.isArray(v)) return [];
+  return v.flatMap((i: Record<string, unknown>) =>
+    i &&
+    typeof i.productId === 'string' &&
+    typeof i.productName === 'string' &&
+    typeof i.url === 'string'
+      ? [{ product_id: i.productId, product_name: i.productName, url: i.url }]
+      : [],
+  );
+}

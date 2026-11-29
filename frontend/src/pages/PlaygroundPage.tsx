@@ -1,10 +1,10 @@
-import { Activity, Bot, ClipboardList, RotateCcw, Send } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { Activity, Bot, ClipboardList, History, Loader2, RotateCcw, Send } from 'lucide-react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { LogoMark, PageHeader } from '../components/Brand';
 import { useStore } from '../context/StoreContext';
 import { useToast } from '../context/ToastContext';
-import { usePlaygroundChat } from '../hooks/useConversations';
-import type { OrderDraft, PlaygroundDebug, ReplyImage } from '../lib/types';
+import { loadPlaygroundConversation, usePlaygroundChat, usePlaygroundSessions } from '../hooks/useConversations';
+import type { ChatMessage, ConversationSummary, OrderDraft, PlaygroundDebug, ReplyImage } from '../lib/types';
 
 interface Line {
   id: number;
@@ -31,6 +31,33 @@ function PlaygroundView({ storeId }: { storeId: string }) {
   const [text, setText] = useState('');
   const [debug, setDebug] = useState<PlaygroundDebug | null>(null);
   const [draft, setDraft] = useState<OrderDraft | null>(null);
+
+  const [resuming, setResuming] = useState<string | null>(null);
+  const listRef = useRef<HTMLOListElement>(null);
+
+  // Keep the newest message in view (after sending, and after resuming a long conversation).
+  useEffect(() => {
+    const el = listRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [lines, chat.isPending]);
+
+  /** Loads a past conversation; new messages then continue it (same session id). */
+  const resume = async (c: ConversationSummary) => {
+    if (chat.isPending || resuming) return;
+    setResuming(c.id);
+    try {
+      const { messages, draft: d } = await loadPlaygroundConversation(storeId, c.id, c.customer.channel_user_id);
+      setSessionId(c.customer.channel_user_id);
+      setLines(messages.map((m, i) => ({ id: i, role: m.role, text: m.content, images: m.metadata?.images ?? [] })));
+      setDebug(lastDebug(messages));
+      setDraft(d);
+      setText('');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not load the conversation');
+    } finally {
+      setResuming(null);
+    }
+  };
 
   const reset = () => {
     setSessionId(newSessionId());
@@ -66,12 +93,14 @@ function PlaygroundView({ storeId }: { storeId: string }) {
         description="Chat with your bot the way a customer would. Nothing here reaches real customers."
         actions={
           <button className="btn-secondary" onClick={reset}>
-            <RotateCcw className="h-4 w-4" /> New session
+            <RotateCcw className="h-4 w-4" /> New conversation
           </button>
         }
       />
 
-      <div className="mt-6 grid gap-4 lg:grid-cols-[1fr_20rem]">
+      <div className="mt-6 grid gap-4 lg:grid-cols-[15rem_1fr] xl:grid-cols-[15rem_1fr_20rem]">
+        <SessionHistory storeId={storeId} activeSessionId={sessionId} resumingId={resuming} onSelect={resume} />
+
         <section className="card flex h-[68vh] flex-col overflow-hidden !p-0" aria-label="Chat">
           <div className="flex items-center gap-3 border-b border-slate-200 px-5 py-3">
             <LogoMark className="h-9 w-9" />
@@ -82,7 +111,7 @@ function PlaygroundView({ storeId }: { storeId: string }) {
               </p>
             </div>
           </div>
-          <ol className="flex-1 space-y-3 overflow-y-auto bg-slate-50/50 p-5" aria-label="Messages">
+          <ol ref={listRef} className="flex-1 space-y-3 overflow-y-auto bg-slate-50/50 p-5" aria-label="Messages">
             {lines.length === 0 && (
               <li className="flex h-full flex-col items-center justify-center text-center">
                 <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-brand-50 text-brand-600 ring-8 ring-brand-50/50 dark:text-brand-700">
@@ -138,7 +167,7 @@ function PlaygroundView({ storeId }: { storeId: string }) {
           </form>
         </section>
 
-        <aside className="space-y-4" aria-label="Debug panel">
+        <aside className="space-y-4 lg:col-span-2 xl:col-span-1" aria-label="Debug panel">
           <div className="card !p-5">
             <h2 className="flex items-center gap-2 card-title">
               <Activity className="h-4 w-4 text-slate-400" /> Debug
@@ -203,4 +232,86 @@ function PlaygroundView({ storeId }: { storeId: string }) {
       </div>
     </div>
   );
+}
+
+/** Debug info of the most recent bot reply in a saved transcript. */
+function lastDebug(messages: ChatMessage[]): PlaygroundDebug | null {
+  const meta = [...messages].reverse().find((m) => m.role === 'assistant' && m.metadata?.timings)?.metadata;
+  if (!meta?.timings) return null;
+  return {
+    retrieved: meta.retrieved,
+    timings: meta.timings,
+    intent: meta.intent ?? undefined,
+    state: meta.state ?? undefined,
+  };
+}
+
+function SessionHistory({
+  storeId,
+  activeSessionId,
+  resumingId,
+  onSelect,
+}: {
+  storeId: string;
+  activeSessionId: string;
+  resumingId: string | null;
+  onSelect: (c: ConversationSummary) => void;
+}) {
+  const sessions = usePlaygroundSessions(storeId);
+  const items = sessions.data?.items ?? [];
+  return (
+    <section className="card flex max-h-64 flex-col overflow-hidden !p-0 lg:max-h-[68vh]" aria-label="Conversation history">
+      <h2 className="flex items-center gap-2 border-b border-slate-200 px-4 py-3 card-title">
+        <History className="h-4 w-4 text-slate-400" /> History
+      </h2>
+      <div className="flex-1 overflow-y-auto">
+        {sessions.isLoading ? (
+          <p className="px-4 py-3 text-sm text-slate-500">Loading…</p>
+        ) : sessions.isError ? (
+          <p className="px-4 py-3 text-sm text-red-600">Could not load history.</p>
+        ) : items.length === 0 ? (
+          <p className="px-4 py-3 text-sm text-slate-500">No past conversations yet.</p>
+        ) : (
+          <ul className="divide-y divide-slate-100">
+            {items.map((c) => {
+              const active = c.customer.channel_user_id === activeSessionId;
+              return (
+                <li key={c.id}>
+                  <button
+                    type="button"
+                    onClick={() => onSelect(c)}
+                    aria-current={active ? 'true' : undefined}
+                    className={`w-full px-4 py-2.5 text-left transition-colors ${active ? 'bg-brand-50 ring-1 ring-inset ring-brand-200' : 'hover:bg-slate-50 dark:hover:bg-slate-100'}`}
+                  >
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-medium text-slate-500">{formatWhen(c.last_message_at)}</span>
+                      {resumingId === c.id ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin text-slate-400" />
+                      ) : (
+                        <span className="text-[11px] text-slate-400">{c.message_count} msgs</span>
+                      )}
+                    </span>
+                    <span className="mt-0.5 block truncate text-sm text-slate-800">{c.last_message ?? '(no messages)'}</span>
+                    {c.state !== 'browsing' && (
+                      <span className="mt-1 inline-block rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium capitalize text-amber-800">
+                        {c.state.replace('_', ' ')}
+                      </span>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function formatWhen(iso: string): string {
+  const d = new Date(iso);
+  const sameDay = d.toDateString() === new Date().toDateString();
+  return sameDay
+    ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    : d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ' ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }

@@ -49,4 +49,15 @@ export class PlaygroundController {
     const rows = await this.chat.getHistory(store.id, 'playground', sessionId);
     return { messages: rows };
   }
+
+  /** Order draft of a session's conversation, so a resumed chat shows it straight away. */
+  @Get(':sessionId/draft')
+  async draft(
+    @CurrentStore() store: StoreView,
+    @Param() { sessionId }: SessionParamDto,
+  ) {
+    return {
+      draft: await this.chat.getDraft(store.id, 'playground', sessionId),
+    };
+  }
 }
