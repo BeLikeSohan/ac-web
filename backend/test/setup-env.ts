@@ -16,3 +16,6 @@ process.env.JWT_SECRET ??= 'test-only-jwt-secret-not-for-prod';
 
 // Tests must never reach the real OpenAI API, even if the dev .env has a key.
 process.env.OPENAI_API_KEY = '';
+
+// Tests must never long-poll the real Telegram API.
+process.env.TELEGRAM_POLLING = 'false';

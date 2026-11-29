@@ -8,7 +8,37 @@ const TIMEOUT_MS = 10_000;
 const MAX_GROUP = 10;
 const MAX_CAPTION = 1024;
 
-export class TelegramApiError extends Error {}
+/** Seconds Telegram holds a getUpdates request open waiting for new messages. */
+export const LONG_POLL_SECONDS = 25;
+
+export class TelegramApiError extends Error {
+  /** HTTP status from Telegram (401 = bad/revoked token, 409 = another poller or a webhook). */
+  constructor(
+    message: string,
+    readonly status?: number,
+  ) {
+    super(message);
+  }
+}
+
+/** The parts of a Telegram Update this bot reads. */
+export interface TelegramUpdate {
+  update_id: number;
+  message?: {
+    message_id: number;
+    chat: { id: number; type: 'private' | 'group' | 'supergroup' | 'channel' };
+    from?: {
+      id: number;
+      is_bot: boolean;
+      first_name?: string;
+      last_name?: string;
+      username?: string;
+    };
+    text?: string;
+    caption?: string;
+    photo?: unknown[];
+  };
+}
 
 /**
  * Sends replies through the Telegram Bot API. The bot token is only ever part of the
@@ -19,6 +49,43 @@ export class TelegramService {
   private readonly logger = new Logger(TelegramService.name);
 
   constructor(private readonly storage: StorageService) {}
+
+  /** The bot's own account; fails with status 401 for a bad token. */
+  async getMe(botToken: string): Promise<{ id: number; username: string }> {
+    return (await this.call(botToken, 'getMe', {})) as {
+      id: number;
+      username: string;
+    };
+  }
+
+  /** getUpdates refuses to work while a webhook is set, so connecting clears any old one. */
+  async deleteWebhook(botToken: string): Promise<void> {
+    await this.call(botToken, 'deleteWebhook', {
+      drop_pending_updates: false,
+    });
+  }
+
+  /** Long poll: resolves as soon as there are updates, or empty after LONG_POLL_SECONDS. */
+  async getUpdates(
+    botToken: string,
+    offset: number,
+    signal?: AbortSignal,
+  ): Promise<TelegramUpdate[]> {
+    return (await this.call(
+      botToken,
+      'getUpdates',
+      { offset, timeout: LONG_POLL_SECONDS, allowed_updates: ['message'] },
+      { timeoutMs: (LONG_POLL_SECONDS + 10) * 1000, signal },
+    )) as TelegramUpdate[];
+  }
+
+  /** "typing…" indicator while the bot thinks. Best effort. */
+  async sendTyping(botToken: string, chatId: number): Promise<void> {
+    await this.call(botToken, 'sendChatAction', {
+      chat_id: chatId,
+      action: 'typing',
+    }).catch(() => undefined);
+  }
 
   /**
    * Text first, then the product photos (sendPhoto for one, sendMediaGroup for more).
@@ -92,17 +159,20 @@ export class TelegramService {
     botToken: string,
     method: string,
     body: Record<string, unknown> | FormData,
+    opts: { timeoutMs?: number; signal?: AbortSignal } = {},
   ): Promise<unknown> {
     const isForm = body instanceof FormData;
+    const timeout = AbortSignal.timeout(opts.timeoutMs ?? TIMEOUT_MS);
     let res: Response;
     try {
       res = await fetch(`${API_BASE}/bot${botToken}/${method}`, {
         method: 'POST',
         headers: isForm ? undefined : { 'Content-Type': 'application/json' },
         body: isForm ? body : JSON.stringify(body),
-        signal: AbortSignal.timeout(TIMEOUT_MS),
+        signal: opts.signal ? AbortSignal.any([timeout, opts.signal]) : timeout,
       });
     } catch (err) {
+      // Only the error name: messages can contain the request URL, i.e. the token.
       throw new TelegramApiError(
         `Telegram ${method} request failed: ${err instanceof Error ? err.name : 'error'}`,
       );
@@ -115,6 +185,7 @@ export class TelegramService {
     if (!res.ok || !json?.ok) {
       throw new TelegramApiError(
         `Telegram ${method} failed (${res.status}): ${json?.description ?? 'no description'}`,
+        res.status,
       );
     }
     return json.result;

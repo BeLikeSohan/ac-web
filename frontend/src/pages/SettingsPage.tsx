@@ -88,10 +88,9 @@ function StoreDetailsForm({ store }: { store: Store }) {
 }
 
 /**
- * NOTE: the Telegram endpoints below do not exist in the backend yet (the Telegram
- * channel is a later part). This is the contract the UI expects:
- *   POST   /api/stores/:id/telegram  { bot_token }  -> Store (telegram_connected, telegram_bot_username)
- *   DELETE /api/stores/:id/telegram                 -> Store, or 204
+ * Connecting checks the token with Telegram and starts long polling on the backend:
+ *   POST   /api/stores/:id/telegram  { bot_token }  -> Store
+ *   DELETE /api/stores/:id/telegram                 -> Store
  */
 function TelegramSection({ store }: { store: Store }) {
   const toast = useToast();

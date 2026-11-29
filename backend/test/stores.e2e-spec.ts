@@ -89,7 +89,7 @@ describe('Stores + tenant isolation (e2e) - TC-12', () => {
 
   it('never exposes secrets; telegram_connected reflects the token', async () => {
     await testDb.pool.query(
-      "UPDATE stores SET telegram_bot_token = 'tok-123', telegram_webhook_secret = 'sec-456' WHERE id = $1",
+      "UPDATE stores SET telegram_bot_token = 'tok-123', telegram_bot_username = 'rina_bot' WHERE id = $1",
       [storeId],
     );
     const res = await http()
@@ -97,7 +97,8 @@ describe('Stores + tenant isolation (e2e) - TC-12', () => {
       .set(auth(tokenA))
       .expect(200);
     expect(res.body.telegram_connected).toBe(true);
-    expect(JSON.stringify(res.body)).not.toMatch(/tok-123|sec-456/);
+    expect(res.body.telegram_bot_username).toBe('rina_bot');
+    expect(JSON.stringify(res.body)).not.toMatch(/tok-123/);
     expect(Object.keys(res.body)).not.toEqual(
       expect.arrayContaining(['telegram_bot_token']),
     );

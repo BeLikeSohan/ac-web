@@ -1,0 +1,1 @@
+ALTER TABLE "stores" DROP COLUMN "telegram_webhook_secret";

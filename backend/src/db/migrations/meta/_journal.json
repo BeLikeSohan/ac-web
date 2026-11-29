@@ -29,6 +29,20 @@
       "when": 1795991783851,
       "tag": "0003_product_images",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795993647983,
+      "tag": "0004_telegram_polling",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795993650262,
+      "tag": "0005_drop_telegram_webhook_secret",
+      "breakpoints": true
     }
   ]
 }

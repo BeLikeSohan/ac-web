@@ -11,7 +11,7 @@ export interface Store {
   currency: string;
   bot_persona: string | null;
   telegram_connected: boolean;
-  /** Without the leading @. Optional: only present once the Telegram part of the backend ships it. */
+  /** Without the leading @. */
   telegram_bot_username?: string | null;
 }
 

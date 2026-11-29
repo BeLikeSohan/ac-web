@@ -52,6 +52,11 @@ export class AppConfigService {
     return this.config.get('OPENAI_EMBEDDING_DIMENSIONS', { infer: true });
   }
 
+  /** Whether this process runs the Telegram long-polling loops. */
+  get telegramPolling(): boolean {
+    return this.config.get('TELEGRAM_POLLING', { infer: true });
+  }
+
   get searchMinSimilarity(): number {
     return this.config.get('SEARCH_MIN_SIMILARITY', { infer: true });
   }

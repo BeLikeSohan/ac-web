@@ -10,12 +10,12 @@ AstroCommerce is a multi-tenant, self-hostable AI assistant for small social-com
 - Auth: JWT via @nestjs/jwt + bcrypt, enforced by a global guard.
 - Tests: backend uses Jest + supertest + @nestjs/testing (the Nest default); frontend uses Vitest + React Testing Library. Backend tests run against a separate database `astro_test`.
 - Frontend: React 18 + Vite + TypeScript, Tailwind CSS, React Router, TanStack Query.
-- Channels: Telegram Bot API over HTTPS webhooks (plain fetch, no bot framework).
+- Channels: Telegram Bot API via long polling (getUpdates, plain fetch, no bot framework). No webhooks: the backend needs no public URL. One polling loop per connected store; the backend runs as a single instance.
 - Deployment: Docker + Docker Compose.
 
 ## Architecture (4 tiers)
 1. Presentation: React merchant dashboard.
-2. API gateway: NestJS controllers + guards. Receives channel webhooks, verifies them, resolves the store, converts payloads to one internal message format.
+2. API gateway: NestJS controllers + guards, plus channel pollers (Telegram long polling). Resolves the store from the bot that received the update, converts payloads to one internal message format.
 3. Conversational core: RAG pipeline (embed -> vector search -> prompt -> OpenAI), image identification, order state machine.
 4. Data: one Postgres DB with relational data AND product embeddings.
 
@@ -23,7 +23,7 @@ AstroCommerce is a multi-tenant, self-hostable AI assistant for small social-com
 backend/src/{main.ts, app.module.ts, config, db (DbModule: Drizzle schema, migrations, DRIZZLE provider), modules/<feature>/(<feature>.module.ts, <feature>.controller.ts, <feature>.service.ts, dto/ with zod schemas, *.spec.ts), ai (AiModule: OpenAiService, prompts), channels (TelegramModule, ...), core (CoreModule: RetrievalService, ChatService, OrderFlowService), common (guards, decorators, filters, pipes)}; e2e specs in backend/test. Use Nest dependency injection everywhere: one module per feature, services injected, no hand-made singletons.
 
 ## Non-negotiable rules
-- Multi-tenancy: every store-owned table has store_id. Every query on store data MUST filter by store_id. Never trust a store_id from the request body; take it from the authenticated merchant or the verified webhook.
+- Multi-tenancy: every store-owned table has store_id. Every query on store data MUST filter by store_id. Never trust a store_id from the request body; take it from the authenticated merchant or from the store whose bot token received the update.
 - The bot may only state product names, prices and stock that come from retrieved database rows. If nothing relevant is retrieved, it replies with a polite fallback. Never invent products.
 - Orders are created only by backend code after validation, inside a DB transaction that locks the product row (SELECT ... FOR UPDATE). The LLM never writes to the DB directly.
 - All OpenAI calls go through one injectable OpenAiService (backend/src/ai/openai.service.ts) with timeout + retry. In tests it is swapped for a fake with Test.createTestingModule(...).overrideProvider(OpenAiService); tests must never call the real API.

@@ -15,7 +15,7 @@ import {
 } from '../../db/schema';
 import type { CreateStoreDto, UpdateStoreDto } from './dto/store.dto';
 
-/** API shape of a store. Secrets (bot token, webhook secret) are never exposed. */
+/** API shape of a store. The bot token is never exposed. */
 export interface StoreView {
   id: string;
   name: string;
@@ -23,6 +23,8 @@ export interface StoreView {
   currency: string;
   bot_persona: string | null;
   telegram_connected: boolean;
+  /** Without the leading @. */
+  telegram_bot_username: string | null;
   created_at: Date;
   updated_at: Date;
 }
@@ -35,6 +37,7 @@ export function toStoreView(s: Store): StoreView {
     currency: s.currency,
     bot_persona: s.botPersona,
     telegram_connected: Boolean(s.telegramBotToken),
+    telegram_bot_username: s.telegramBotToken ? s.telegramBotUsername : null,
     created_at: s.createdAt,
     updated_at: s.updatedAt,
   };

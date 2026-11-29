@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  bigint,
   boolean,
   check,
   index,
@@ -81,7 +82,12 @@ export const stores = pgTable(
     /** Extra instructions for the bot's tone. */
     botPersona: text('bot_persona'),
     telegramBotToken: text('telegram_bot_token'),
-    telegramWebhookSecret: text('telegram_webhook_secret'),
+    /** Without the leading @, from Telegram's getMe when the bot was connected. */
+    telegramBotUsername: text('telegram_bot_username'),
+    /** Next getUpdates offset (last handled update_id + 1), so restarts don't re-process messages. */
+    telegramUpdateOffset: bigint('telegram_update_offset', { mode: 'number' })
+      .notNull()
+      .default(0),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
