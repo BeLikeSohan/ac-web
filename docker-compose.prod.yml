@@ -1,0 +1,40 @@
+# Test/staging deployment on a single VM. Use together with docker-compose.yml, e.g. by
+# setting COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml in .env.
+# Requires Docker Compose v2.24+ (for !reset / !override). See docs/deploy.md.
+services:
+  db:
+    ports: !reset [] # Postgres is not published (Docker bypasses ufw)
+  rustfs:
+    ports: !override ["127.0.0.1:9001:9001"] # console only via SSH tunnel
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    env_file: .env
+    depends_on:
+      db:
+        condition: service_healthy
+      rustfs:
+        condition: service_started
+
+  caddy:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: https://${DOMAIN:?set DOMAIN in .env}
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - backend
+
+volumes:
+  caddy_data:
+  caddy_config:

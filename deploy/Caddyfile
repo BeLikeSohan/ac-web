@@ -1,0 +1,21 @@
+# Single-domain setup: HTTPS is provisioned automatically by Caddy.
+{$DOMAIN} {
+	encode gzip
+
+	handle /api/* {
+		reverse_proxy backend:3000
+	}
+	handle /health {
+		reverse_proxy backend:3000
+	}
+	# Product images: S3 path-style URLs (S3_PUBLIC_URL=https://<domain>).
+	handle /astro-products/* {
+		reverse_proxy rustfs:9000
+	}
+	# React dashboard (SPA fallback to index.html).
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}
