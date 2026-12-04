@@ -1,6 +1,6 @@
 # Deploying a test copy to a VM
 
-One VM runs everything with Docker Compose: Postgres, RustFS, the backend and Caddy.
+One VM runs everything with Docker Compose: Postgres, RustFS, the backend and the frontend (the dashboard served by Caddy).
 Caddy terminates HTTPS (automatic certificate) and serves one domain:
 
 | Path                | Goes to                     |
@@ -12,7 +12,7 @@ Caddy terminates HTTPS (automatic certificate) and serves one domain:
 Postgres and the RustFS API are not published. The RustFS console is bound to the
 VM's localhost only.
 
-Files: `docker-compose.prod.yml`, `deploy/Caddyfile`, `backend/Dockerfile`, `frontend/Dockerfile`.
+Files: `docker-compose.prod.yml` (standalone, independent of the dev `docker-compose.yml`), `deploy/Caddyfile`, `backend/Dockerfile`, `frontend/Dockerfile`.
 
 ## 1. VM and DNS
 - Ubuntu 24.04, at least 2 vCPU and 4 GB RAM (for building the images). Open ports 22, 80 and 443 only.
@@ -23,7 +23,7 @@ Files: `docker-compose.prod.yml`, `deploy/Caddyfile`, `backend/Dockerfile`, `fro
 ```bash
 curl -fsSL https://get.docker.com | sudo sh
 sudo usermod -aG docker $USER   # log out and back in
-docker compose version          # v2.24+ required
+docker compose version
 ```
 
 ## 3. Code and `.env`
@@ -34,7 +34,7 @@ openssl rand -hex 24            # run 3x: DB password, JWT secret, S3 secret
 ```
 In `.env`, set (use hex secrets so the database URL needs no escaping):
 ```
-COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml
+COMPOSE_FILE=docker-compose.prod.yml
 DOMAIN=acs.washiul.com
 NODE_ENV=production
 POSTGRES_PASSWORD=<hex1>
@@ -60,7 +60,7 @@ docker compose run --rm backend npx ts-node src/db/cli.ts seed
 ## 5. Verify
 ```bash
 curl https://acs.washiul.com/health
-docker compose logs -f backend caddy
+docker compose logs -f backend frontend
 ```
 Open `https://acs.washiul.com`, sign up, add a product with an image and connect a Telegram bot.
 Use a different bot from your local dev one: only one process can long-poll a bot token.
@@ -71,6 +71,6 @@ Use a different bot from your local dev one: only one process can long-poll a bo
 - RustFS console: `ssh -L 9001:localhost:9001 <user>@<vm-ip>`, then open http://localhost:9001.
 
 ## Troubleshooting
-- No certificate: DNS doesn't point at the VM yet, port 80 is closed, or the Cloudflare proxy is on (`docker compose logs caddy`).
+- No certificate: DNS doesn't point at the VM yet, port 80 is closed, or the Cloudflare proxy is on (`docker compose logs frontend`).
 - `npm ci` fails on bcrypt: add `RUN apt-get update && apt-get install -y python3 make g++` before `npm ci` in `backend/Dockerfile`.
 - CORS errors: `FRONTEND_URL` must be exactly `https://acs.washiul.com` (no trailing slash).

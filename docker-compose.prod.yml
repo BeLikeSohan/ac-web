@@ -1,11 +1,34 @@
-# Test/staging deployment on a single VM. Use together with docker-compose.yml, e.g. by
-# setting COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml in .env.
-# Requires Docker Compose v2.24+ (for !reset / !override). See docs/deploy.md.
+# Test/staging deployment on a single VM. Standalone: does not use docker-compose.yml.
+# Set COMPOSE_FILE=docker-compose.prod.yml in .env (or pass -f docker-compose.prod.yml).
+# See docs/deploy.md.
 services:
   db:
-    ports: !reset [] # Postgres is not published (Docker bypasses ufw)
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    env_file: .env
+    # No published ports: Postgres is only reachable from the other containers.
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # S3-compatible storage for product images. The API (:9000) is reached through Caddy
+  # (/astro-products/*); the web console is bound to the VM's localhost only.
   rustfs:
-    ports: !override ["127.0.0.1:9001:9001"] # console only via SSH tunnel
+    image: rustfs/rustfs:1.0.7
+    restart: unless-stopped
+    environment:
+      RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY:?set S3_ACCESS_KEY in .env}
+      RUSTFS_SECRET_KEY: ${S3_SECRET_KEY:?set S3_SECRET_KEY in .env}
+      RUSTFS_CONSOLE_ENABLE: "true"
+    ports:
+      - "127.0.0.1:9001:9001"
+    volumes:
+      - rustfsdata:/data
 
   backend:
     build: ./backend
@@ -17,7 +40,9 @@ services:
       rustfs:
         condition: service_started
 
-  caddy:
+  # The React dashboard. frontend/Dockerfile builds it and serves it with Caddy, which
+  # also provides HTTPS and proxies /api, /health and /astro-products (deploy/Caddyfile).
+  frontend:
     build:
       context: ./frontend
       args:
@@ -36,5 +61,7 @@ services:
       - backend
 
 volumes:
+  pgdata:
+  rustfsdata:
   caddy_data:
   caddy_config:
