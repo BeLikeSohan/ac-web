@@ -68,6 +68,15 @@ export const onboardingShopSchema = z.object({
   shop_info: z.string().trim().max(SHOP_INFO_MAX_LENGTH, `Keep it under ${SHOP_INFO_MAX_LENGTH} characters`),
 });
 
+export const whatsappConnectSchema = z.object({
+  phone: z
+    .string()
+    .trim()
+    .refine((v) => /^\+?\d{10,15}$/.test(v.replace(/[\s-]/g, '')), 'Enter the number with country code, e.g. +8801712345678'),
+  phone_number_id: z.string().trim().regex(/^\d{10,20}$/, 'The Phone number ID is a long number from WhatsApp Manager'),
+  access_token: z.string().trim().min(20, 'Paste the access token from your Meta app'),
+});
+
 export const telegramTokenSchema = z.object({
   bot_token: z
     .string()
@@ -79,6 +88,7 @@ export type ProductFormValues = z.infer<typeof productFormSchema>;
 export type StoreSettingsValues = z.infer<typeof storeSettingsSchema>;
 export type BotPersonalityValues = z.infer<typeof botPersonalitySchema>;
 export type ShopInfoValues = z.infer<typeof shopInfoSchema>;
+export type WhatsAppConnectValues = z.infer<typeof whatsappConnectSchema>;
 export type QuickProductValues = z.infer<typeof quickProductSchema>;
 export type OnboardingShopValues = z.infer<typeof onboardingShopSchema>;
 export type TelegramTokenValues =z.infer<typeof telegramTokenSchema>;

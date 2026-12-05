@@ -102,9 +102,6 @@ describe('onboarding', () => {
 
     // Step 3: Telegram
     expect(await screen.findByRole('heading', { name: 'Connect a chat channel' })).toBeInTheDocument();
-    await user.click(screen.getByRole('radio', { name: /WhatsApp/ }));
-    expect(screen.getByText(/WhatsApp support is on the way/)).toBeInTheDocument();
-    await user.click(screen.getByRole('radio', { name: /Telegram/ }));
     await user.type(screen.getByLabelText('Bot token'), '123456789:ABCDEFGHIJKLMNOPQRSTUVWXYZ');
     await user.click(screen.getByRole('button', { name: 'Connect Telegram' }));
     expect(await screen.findByText('Customers can now message @dhaka_bot')).toBeInTheDocument();
@@ -127,6 +124,26 @@ describe('onboarding', () => {
       'POST /api/stores/s1/products',
       'POST /api/stores/s1/telegram',
     ]);
+  });
+
+  it('connects WhatsApp after validating the form, without calling the backend', async () => {
+    fetchMock.mockImplementation(() => json([STORE]));
+    const user = userEvent.setup();
+    renderOnboarding();
+
+    await user.click(await screen.findByRole('button', { name: 'Skip for now' }));
+    await user.click(await screen.findByRole('radio', { name: /WhatsApp/ }));
+    await user.click(screen.getByRole('button', { name: 'Connect WhatsApp' }));
+    expect(await screen.findByText('Enter the number with country code, e.g. +8801712345678')).toBeInTheDocument();
+    expect(screen.getByText('Paste the access token from your Meta app')).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText('Business phone number'), '880 1712-345678');
+    await user.type(screen.getByLabelText('Phone number ID'), '109876543210987');
+    await user.type(screen.getByLabelText('Access token'), 'EAAGabcdefghijklmnopqrstuvwxyz');
+    await user.click(screen.getByRole('button', { name: 'Connect WhatsApp' }));
+    expect(await screen.findByText('Customers can now message +8801712345678 on WhatsApp', {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(1); // only GET /api/stores
   });
 
   it('lets a merchant skip products and channels', async () => {

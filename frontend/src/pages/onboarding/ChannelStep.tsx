@@ -6,15 +6,24 @@ import { useForm } from 'react-hook-form';
 import { Field } from '../../components/Field';
 import { useToast } from '../../context/ToastContext';
 import { api } from '../../lib/api';
-import { telegramTokenSchema, type TelegramTokenValues } from '../../lib/schemas';
+import { telegramTokenSchema, whatsappConnectSchema, type TelegramTokenValues, type WhatsAppConnectValues } from '../../lib/schemas';
 import type { Store } from '../../lib/types';
 
 type Channel = 'telegram' | 'whatsapp';
 
-/** Step 3: connect a chat channel. Telegram works today; WhatsApp is not built yet. Skippable. */
+/** How long the WhatsApp connect button spins before showing the number as connected. */
+export const WHATSAPP_CONNECT_MS = 1200;
+
+/**
+ * Step 3: connect a chat channel. Skippable.
+ * Telegram calls the backend. WhatsApp is demo-only for now: the backend has no WhatsApp
+ * channel, so its form validates, waits briefly and shows "connected" without saving anything.
+ */
 export function ChannelStep({ store, onNext }: { store: Store; onNext: () => void }) {
   const [channel, setChannel] = useState<Channel>('telegram');
-  const connected = store.telegram_connected;
+  const [whatsappNumber, setWhatsappNumber] = useState<string | null>(null);
+  const telegramConnected = store.telegram_connected;
+  const connected = telegramConnected || whatsappNumber !== null;
 
   return (
     <div>
@@ -25,7 +34,7 @@ export function ChannelStep({ store, onNext }: { store: Store; onNext: () => voi
           icon={<Send className="h-5 w-5" />}
           iconClass="bg-sky-100 text-sky-600 dark:text-sky-700"
           title="Telegram"
-          note={connected ? 'Connected' : 'Free, ready in 2 minutes'}
+          note={telegramConnected ? 'Connected' : 'Free, ready in 2 minutes'}
         />
         <ChannelOption
           selected={channel === 'whatsapp'}
@@ -33,24 +42,23 @@ export function ChannelStep({ store, onNext }: { store: Store; onNext: () => voi
           icon={<MessageCircle className="h-5 w-5" />}
           iconClass="bg-emerald-100 text-emerald-600 dark:text-emerald-700"
           title="WhatsApp"
-          note="Coming soon"
+          note={whatsappNumber ? 'Connected' : 'WhatsApp Business account'}
         />
       </div>
 
       <div className="mt-5">
         {channel === 'telegram' ? (
-          connected ? (
-            <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium text-emerald-800">
-              <CheckCircle2 className="h-4 w-4 shrink-0" />
+          telegramConnected ? (
+            <ConnectedNote>
               {store.telegram_bot_username ? `Customers can now message @${store.telegram_bot_username}` : 'Your Telegram bot is connected.'}
-            </div>
+            </ConnectedNote>
           ) : (
             <TelegramForm store={store} />
           )
+        ) : whatsappNumber ? (
+          <ConnectedNote>Customers can now message {whatsappNumber} on WhatsApp</ConnectedNote>
         ) : (
-          <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
-            WhatsApp support is on the way. Connect Telegram for now; you can add WhatsApp from Settings once it’s available.
-          </div>
+          <WhatsAppForm onConnected={setWhatsappNumber} />
         )}
       </div>
 
@@ -88,6 +96,71 @@ function ChannelOption(props: {
         <span className="block text-xs text-slate-500">{props.note}</span>
       </span>
     </button>
+  );
+}
+
+function ConnectedNote({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium text-emerald-800">
+      <CheckCircle2 className="h-4 w-4 shrink-0" />
+      {children}
+    </div>
+  );
+}
+
+/** Demo-only: nothing is sent to the backend (see ChannelStep). */
+function WhatsAppForm({ onConnected }: { onConnected: (phone: string) => void }) {
+  const toast = useToast();
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<WhatsAppConnectValues>({ resolver: zodResolver(whatsappConnectSchema) });
+
+  const onSubmit = async (v: WhatsAppConnectValues) => {
+    await new Promise((r) => setTimeout(r, WHATSAPP_CONNECT_MS));
+    const digits = v.phone.replace(/[\s-]/g, '');
+    onConnected(digits.startsWith('+') ? digits : `+${digits}`);
+    toast.success('WhatsApp connected');
+  };
+
+  return (
+    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+      <ol className="list-decimal space-y-1.5 pl-5 text-sm text-slate-600 marker:text-slate-400">
+        <li>Open WhatsApp Manager in your Meta Business account.</li>
+        <li>Add your business phone number and copy its Phone number ID.</li>
+        <li>Create a permanent access token for your app and paste it below.</li>
+      </ol>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field
+          label="Business phone number"
+          type="tel"
+          autoComplete="off"
+          placeholder="+8801712345678"
+          registration={register('phone')}
+          error={errors.phone?.message}
+        />
+        <Field
+          label="Phone number ID"
+          inputMode="numeric"
+          autoComplete="off"
+          placeholder="109876543210987"
+          registration={register('phone_number_id')}
+          error={errors.phone_number_id?.message}
+        />
+      </div>
+      <Field
+        label="Access token"
+        type="password"
+        autoComplete="off"
+        placeholder="EAAG…"
+        registration={register('access_token')}
+        error={errors.access_token?.message}
+      />
+      <button type="submit" className="btn-primary" disabled={isSubmitting}>
+        {isSubmitting ? 'Connecting…' : 'Connect WhatsApp'}
+      </button>
+    </form>
   );
 }
 
