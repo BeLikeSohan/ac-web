@@ -7,7 +7,7 @@ import { Field } from '../../components/Field';
 import { useToast } from '../../context/ToastContext';
 import { useSaveProduct } from '../../hooks/useProducts';
 import { api } from '../../lib/api';
-import { CSV_TEMPLATE, csvToProducts, type CsvImportResult } from '../../lib/csv';
+import { CSV_TEMPLATE, csvToProducts, type CsvImportResult, type NewProduct } from '../../lib/csv';
 import { quickProductSchema, type QuickProductValues } from '../../lib/schemas';
 import type { Product, Store } from '../../lib/types';
 
@@ -173,7 +173,14 @@ function CsvImport({ store, onImported }: { store: Store; onImported: (names: st
       <div className="rounded-lg border-2 border-dashed border-slate-200 p-6 text-center">
         <Upload className="mx-auto h-6 w-6 text-slate-400" />
         <p className="mt-2 text-sm font-medium text-slate-700">{fileName ?? 'Choose a CSV file'}</p>
-        <p className="mt-1 text-xs text-slate-500">Columns: name, sku, price, stock, category, description</p>
+        <p className="mt-1 text-xs text-slate-500">
+          Required: <span className="font-medium text-slate-600">name, sku, price</span>. Optional: stock, category, description, sizes, colors,
+          tags.
+        </p>
+        <p className="mt-1 text-xs text-slate-500">
+          Separate list values with <code className="font-mono">;</code> (e.g. M; L; XL). Any other column, like material or brand, is saved as a
+          product detail.
+        </p>
         <div className="mt-4 flex flex-wrap justify-center gap-2">
           <label className="btn-secondary cursor-pointer">
             Choose file
@@ -204,6 +211,7 @@ function CsvImport({ store, onImported }: { store: Store; onImported: (names: st
                     <th className="px-3 py-2 font-medium">SKU</th>
                     <th className="px-3 py-2 text-right font-medium">Price</th>
                     <th className="px-3 py-2 text-right font-medium">Stock</th>
+                    <th className="hidden px-3 py-2 font-medium sm:table-cell">Details</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -213,6 +221,9 @@ function CsvImport({ store, onImported }: { store: Store; onImported: (names: st
                       <td className="px-3 py-2 font-mono text-xs text-slate-600">{p.sku}</td>
                       <td className="px-3 py-2 text-right tabular-nums">{p.price}</td>
                       <td className="px-3 py-2 text-right tabular-nums">{p.stock_quantity}</td>
+                      <td className="hidden max-w-[14rem] px-3 py-2 text-xs text-slate-500 sm:table-cell">
+                        <AttributeSummary attributes={p.attributes} />
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -233,6 +244,21 @@ function CsvImport({ store, onImported }: { store: Store; onImported: (names: st
 
       {failures.length > 0 && <ErrorList title={`${failures.length} product(s) could not be imported`} items={failures} />}
     </div>
+  );
+}
+
+/** One line per attribute in the CSV preview, e.g. "Sizes: M, L" / "Material: Cotton". */
+function AttributeSummary({ attributes }: { attributes: NewProduct['attributes'] }) {
+  const entries = Object.entries(attributes ?? {});
+  if (!entries.length) return <span className="text-slate-400">—</span>;
+  return (
+    <ul className="space-y-0.5">
+      {entries.map(([key, value]) => (
+        <li key={key} className="truncate" title={`${key}: ${Array.isArray(value) ? value.join(', ') : value}`}>
+          <span className="font-medium capitalize text-slate-600">{key}:</span> {Array.isArray(value) ? value.join(', ') : value}
+        </li>
+      ))}
+    </ul>
   );
 }
 

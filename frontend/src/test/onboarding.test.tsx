@@ -93,11 +93,24 @@ describe('onboarding', () => {
 
     // Step 2: products (CSV)
     await user.click(screen.getByRole('tab', { name: 'Import CSV' }));
-    const csv = new File(['name,sku,price,stock\nSaree,SR-1,5200,3\nCap,CP-1,0,1\n'], 'p.csv', { type: 'text/csv' });
+    const csv = new File(['name,sku,price,stock,colors,tags,material\nSaree,SR-1,5200,3,Red; Gold,শাড়ি,Silk\nCap,CP-1,0,1,,,\n'], 'p.csv', {
+      type: 'text/csv',
+    });
     await user.upload(screen.getByLabelText('CSV file'), csv);
     expect(await screen.findByText('1 row(s) will be skipped')).toBeInTheDocument();
+    expect(screen.getByText('Red, Gold')).toBeInTheDocument(); // preview shows the details
     await user.click(screen.getByRole('button', { name: 'Import 1 product' }));
     expect(await screen.findByText('2 products added')).toBeInTheDocument();
+    const csvPost = fetchMock.mock.calls.filter(([url]) => new URL(url as string).pathname === '/api/stores/s1/products')[1]!;
+    expect(JSON.parse((csvPost[1] as RequestInit).body as string)).toEqual({
+      name: 'Saree',
+      sku: 'SR-1',
+      price: 5200,
+      stock_quantity: 3,
+      category: null,
+      description: null,
+      attributes: { colors: ['Red', 'Gold'], tags: ['শাড়ি'], material: 'Silk' },
+    });
     await user.click(screen.getByRole('button', { name: 'Continue' }));
 
     // Step 3: Telegram
