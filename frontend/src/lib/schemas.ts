@@ -42,6 +42,9 @@ export const productFormSchema = z.object({
   tags: z.array(z.string()),
 });
 
+/** The short product form used during onboarding. */
+export const quickProductSchema = productFormSchema.pick({ name: true, sku: true, category: true, price: true, stock: true });
+
 export const storeSettingsSchema = z.object({
   name: z.string().trim().min(1, 'Please enter a store name').max(100),
   currency: z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/, 'Use a 3-letter code, e.g. BDT'),
@@ -59,6 +62,12 @@ export const shopInfoSchema = z.object({
   shop_info: z.string().trim().max(SHOP_INFO_MAX_LENGTH, `Keep it under ${SHOP_INFO_MAX_LENGTH} characters`),
 });
 
+export const onboardingShopSchema = z.object({
+  name: z.string().trim().min(1, 'Please enter a shop name').max(100),
+  currency: z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/, 'Use a 3-letter code, e.g. BDT'),
+  shop_info: z.string().trim().max(SHOP_INFO_MAX_LENGTH, `Keep it under ${SHOP_INFO_MAX_LENGTH} characters`),
+});
+
 export const telegramTokenSchema = z.object({
   bot_token: z
     .string()
@@ -70,4 +79,6 @@ export type ProductFormValues = z.infer<typeof productFormSchema>;
 export type StoreSettingsValues = z.infer<typeof storeSettingsSchema>;
 export type BotPersonalityValues = z.infer<typeof botPersonalitySchema>;
 export type ShopInfoValues = z.infer<typeof shopInfoSchema>;
-export type TelegramTokenValues = z.infer<typeof telegramTokenSchema>;
+export type QuickProductValues = z.infer<typeof quickProductSchema>;
+export type OnboardingShopValues = z.infer<typeof onboardingShopSchema>;
+export type TelegramTokenValues =z.infer<typeof telegramTokenSchema>;

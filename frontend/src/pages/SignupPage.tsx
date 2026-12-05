@@ -23,7 +23,8 @@ export function SignupPage() {
     setServerError(null);
     try {
       await signup(v.name, v.email, v.password);
-      navigate('/app', { replace: true });
+      // New merchants go through guided setup before the dashboard.
+      navigate('/onboarding', { replace: true });
     } catch (e) {
       setServerError(e instanceof Error ? e.message : 'Something went wrong');
     }

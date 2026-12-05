@@ -1,9 +1,8 @@
 import { ChevronsUpDown, LayoutDashboard, LogOut, Menu, MessageCircle, Package, Settings, ShoppingBag, Sparkles, X, type LucideIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useStore } from '../context/StoreContext';
-import { CreateStoreScreen } from '../pages/CreateStoreScreen';
 import { Logo, ThemeToggle } from './Brand';
 import { Spinner } from './Spinner';
 
@@ -61,7 +60,8 @@ export function AppLayout() {
       </div>
     );
   }
-  if (stores.length === 0) return <CreateStoreScreen />;
+  // Merchants without a store finish guided setup first.
+  if (stores.length === 0) return <Navigate to="/onboarding" replace />;
 
   const current = ALL_ITEMS.find((i) => (i.end ? pathname === i.to : pathname.startsWith(i.to)));
 
