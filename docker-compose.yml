@@ -1,10 +1,12 @@
+# Test/staging deployment on a single VM. Standalone: does not use docker-compose.yml.
+# Set COMPOSE_FILE=docker-compose.prod.yml in .env (or pass -f docker-compose.prod.yml).
+# See docs/deploy.md.
 services:
   db:
     image: pgvector/pgvector:pg16
     restart: unless-stopped
     env_file: .env
-    ports:
-      - "5432:5432"
+    # No published ports: Postgres is only reachable from the other containers.
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./db/init:/docker-entrypoint-initdb.d:ro
@@ -14,8 +16,8 @@ services:
       timeout: 5s
       retries: 10
 
-  # S3-compatible object storage for product images (API :9000, web console :9001).
-  # The backend creates the bucket on startup if it does not exist.
+  # S3-compatible storage for product images. The API (:9000) is reached through Caddy
+  # (/astro-products/*); the web console is bound to the VM's localhost only.
   rustfs:
     image: rustfs/rustfs:1.0.7
     restart: unless-stopped
@@ -24,11 +26,42 @@ services:
       RUSTFS_SECRET_KEY: ${S3_SECRET_KEY:?set S3_SECRET_KEY in .env}
       RUSTFS_CONSOLE_ENABLE: "true"
     ports:
-      - "9000:9000"
-      - "9001:9001"
+      - "127.0.0.1:9001:9001"
     volumes:
       - rustfsdata:/data
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    env_file: .env
+    depends_on:
+      db:
+        condition: service_healthy
+      rustfs:
+        condition: service_started
+
+  # The React dashboard. frontend/Dockerfile builds it and serves it with Caddy, which
+  # also provides HTTPS and proxies /api, /health and /astro-products (deploy/Caddyfile).
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: https://${DOMAIN:?set DOMAIN in .env}
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - backend
 
 volumes:
   pgdata:
   rustfsdata:
+  caddy_data:
+  caddy_config:
